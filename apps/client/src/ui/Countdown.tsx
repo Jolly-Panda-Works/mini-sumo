@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { COUNTDOWN_MS, Phase } from "@mini-sumo/shared";
 import { gameStore } from "../network/RoomManager";
 import { useStore } from "../store";
+import { persian } from "../locale";
 
 /** Walk-in, then a big 3, 2, 1 and GO (with the referee's whistle), driven by the server's clock. */
 export function Countdown() {
@@ -26,8 +27,8 @@ export function Countdown() {
     const n = Math.max(1, Math.ceil(game.remainingMs / 1000));
     return (
       <div className="countdown" aria-live="assertive">
-        <span key={n} data-rive-cue="countdown" className="countdown__num countdown__num--art">
-          {n <= 3 ? <img src={`${import.meta.env.BASE_URL}hud/count-${n}.webp`} alt={String(n)} draggable={false} /> : n}
+        <span key={n} data-rive-cue="countdown" className={persian ? "countdown__num" : "countdown__num countdown__num--art"}>
+          {!persian && n <= 3 ? <img src={`${import.meta.env.BASE_URL}hud/count-${n}.webp`} alt={String(n)} draggable={false} /> : n}
         </span>
       </div>
     );

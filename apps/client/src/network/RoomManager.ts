@@ -18,6 +18,7 @@ import {
   type Appearance,
   type RoomClosedPayload,
 } from "@mini-sumo/shared";
+import { botName } from "../locale";
 import { settingsStore } from "../settings";
 import { wrapColyseusRoom, type GameConnection } from "./connection";
 import { LocalConnection, type LocalRoomOptions } from "./LocalConnection";
@@ -525,16 +526,17 @@ class RoomManager {
 
     room.onMessage(ServerMessage.Eliminated, (msg: EliminatedPayload) => {
       const isYou = msg.sessionId === this.sessionId;
+      const player = this.state?.players.get(msg.sessionId);
+      const name = player?.isBot ? botName(msg.name) : msg.name;
       const text =
         msg.reason === "left"
-          ? `${msg.name} left the bout`
+          ? `${name} left the bout`
           : isYou
             ? "You were pushed out of the ring"
             : msg.by && msg.by === this.sessionId
-              ? `You pushed ${msg.name} out!`
-              : `${msg.name} is out of the ring`;
+              ? `You pushed ${name} out!`
+              : `${name} is out of the ring`;
       pushToast(text, "out");
-      const player = this.state?.players.get(msg.sessionId);
       if (player && msg.reason === "ringOut") {
         dustBus.emit({ x: player.x, y: player.y, count: 16, speed: 2.4 });
         shakeBus.emit(0.7);
@@ -640,7 +642,7 @@ class RoomManager {
     state.players.forEach((p, id) => {
       players.push({
         id,
-        name: p.name,
+        name: p.isBot ? botName(p.name) : p.name,
         colorIndex: p.colorIndex,
         alive: p.alive,
         connected: p.connected,

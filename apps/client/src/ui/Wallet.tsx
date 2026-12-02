@@ -5,6 +5,7 @@ import { useStore } from "../store";
 import { setWalletOpen } from "../uiStore";
 import { Coins } from "./Coins";
 import { Dialog } from "./Dialog";
+import { persian, locale } from "../locale";
 
 const LABELS: Record<LedgerCategory, string> = {
   welcome: "Welcome gift",
@@ -82,7 +83,7 @@ export function Wallet() {
                       <Coins amount={entry.amount} signed />
                     </span>
                     <time className="ledger__date" dateTime={entry.createdAt}>
-                      {new Date(entry.createdAt).toLocaleString()}
+                      {new Date(entry.createdAt).toLocaleString(persian ? locale : undefined)}
                     </time>
                   </li>
                 ))}

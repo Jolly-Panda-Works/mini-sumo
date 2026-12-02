@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { compactCoins } from "./Coins";
+import { persian } from "../locale";
 import { GAME_TITLE } from "../config";
 import { inviteStore } from "../network/deepLink";
 import { economyStore } from "../network/economyClient";
@@ -79,7 +80,7 @@ export function MainMenu() {
             </button>
           </div>
           <h1 className="home__title">
-            <img src={`${import.meta.env.BASE_URL}title.webp`} alt={GAME_TITLE} width={1200} height={621} />
+            {persian ? <span className="home__title-fa">{GAME_TITLE}</span> : <img src={`${import.meta.env.BASE_URL}title.webp`} alt={GAME_TITLE} width={1200} height={621} />}
           </h1>
           {/* Top right corner: coins, settings under them, the leaderboard under that */}
           <div className="home__right">
@@ -157,7 +158,7 @@ function ProfileCard({ className = "" }: { className?: string }) {
   return (
     <button className={`profile-card ${className}`} onClick={() => setProfileOpen(true)} aria-label={`Profile: ${settings.name}, level ${level}`}>
       <img className="profile-card__avatar" src={avatarSrc(settings.appearance.avatar)} alt="" width={160} height={160} />
-      <span className="profile-card__name">{settings.name}</span>
+      <span className="profile-card__name" translate="no">{settings.name}</span>
       <span className="profile-card__level">{level}</span>
     </button>
   );

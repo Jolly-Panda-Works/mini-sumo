@@ -11,6 +11,8 @@ import { audio } from "../audio/AudioManager";
 import { avatarSrc } from "./Avatar";
 import { KeyCap, useHotkey, useKeyboardUi } from "./Hotkey";
 
+import { persian } from "../locale";
+
 const BASE = import.meta.env.BASE_URL;
 
 /**
@@ -63,10 +65,15 @@ export function Results() {
       <section className="results-board" style={standings.length === 2 || standings.length === 3 ? { backgroundImage: `url(${BASE}ui/results-board-${standings.length}.webp)` } : undefined} aria-label="Round results" aria-live="polite">
         <h2 data-rive-cue={game.winnerId || "draw"} className="results-board__title">{headline}</h2>
 
+        {persian && ROWS.slice(0, standings.length === 2 || standings.length === 3 ? standings.length : ROWS.length).map((top, index) => (
+          <span key={top} className="results-board__rank-fa" style={{ top: `${top}%` }} aria-hidden="true">
+            {["اول", "دوم", "سوم", "چهارم"][index]}
+          </span>
+        ))}
         {standings.map((p, i) => (
           <div key={p.id} data-rive-cue={`results-${i}`} className={`results-board__row${p.isYou ? " results-board__row--you" : ""}`} style={{ top: `${ROWS[i]}%` }}>
             <img className="results-board__avatar" src={avatarSrc(p.appearance.avatar)} alt="" width={160} height={160} />
-            <span className="results-board__name">{p.isYou ? `${p.name} (you)` : p.name}</span>
+            <span className="results-board__name"><span translate="no">{p.name}</span>{p.isYou && <> (<span>You</span>)</>}</span>
             {!p.isYou && p.accountId && <AddFriend accountId={p.accountId} name={p.name} />}
             <span className="results-board__note">
               {!p.connected || p.elimReason === "left" ? "Left" : p.alive ? "In the ring" : "Out"}

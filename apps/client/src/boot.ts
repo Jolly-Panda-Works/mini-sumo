@@ -1,4 +1,6 @@
 import { readRiveSample, sampleRiveTrack, type RiveSample } from "./game/riveMotion";
+import { digits, persian } from "./locale";
+
 /**
  * Boot screen (markup and styles inline in index.html). The bar shows real progress:
  * once the JavaScript runs it starts at 30%, then fills as the tasks below finish.
@@ -51,7 +53,7 @@ function render(): void {
   // Progress bar: the fill covers exactly `value` percent of the track.
   if (fill) fill.style.clipPath = `inset(0 ${100 - progress}% 0 0)`;
   if (runner) runner.style.left = `${progress}%`;
-  if (pct) pct.textContent = `${value}%`;
+  if (pct) pct.textContent = persian ? `${digits(value)}٪` : `${value}%`;
   root.setAttribute("aria-valuenow", String(value));
 
   if (value >= 100 && !finished) {

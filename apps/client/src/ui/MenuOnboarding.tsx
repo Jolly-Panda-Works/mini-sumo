@@ -114,7 +114,7 @@ export function MenuOnboarding() {
     {rect ? <div className="menu-tour__spotlight" style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }} /> : <div className="menu-tour__shade" />}
     <section className={`menu-tour__card${rect?.cardAtTop ? " menu-tour__card--top" : ""}`}>
       <PandaCoach pose={(["reach", "kick", "present"] as const)[step]!} />
-      <div><span className="tutorial__step">YOUR HOME · {step + 1} / {STEPS.length}</span><h2 id="menu-tour-title">{STEPS[step]!.title}</h2><p>{STEPS[step]!.text}</p></div>
+      <div><span className="tutorial__step">{`YOUR HOME · ${step + 1} / ${STEPS.length}`}</span><h2 id="menu-tour-title">{STEPS[step]!.title}</h2><p>{STEPS[step]!.text}</p></div>
       <GreenArtButton autoFocus label={step === STEPS.length - 1 ? "FINISH" : "NEXT"} onClick={next} />
       <button className="art menu-tour__skip" onClick={() => nextStage("goodbye")} aria-label="Skip menu tips"><img src={`${import.meta.env.BASE_URL}ui/label-empty.webp`} alt="" /><span>SKIP TIPS</span></button>
     </section>
