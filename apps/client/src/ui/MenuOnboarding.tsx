@@ -13,6 +13,10 @@ import { Coins } from "./Coins";
 import { PandaCoach } from "./PandaCoach";
 import { PreviewSumo } from "./Wardrobe";
 
+function compactCopy(english: string, farsi: string): string {
+  return typeof document !== "undefined" && document.documentElement.lang === "fa" ? farsi : english;
+}
+
 const STEPS = [
   { target: "friends", title: "Play with friends", text: "Open Friends to find your friends, create a private room and invite them into your ring." },
   { target: "leaderboard", title: "Climb the leaderboard", text: "See the top wrestlers and compare your progress. Win bouts and work your way up!" },
@@ -80,22 +84,28 @@ export function MenuOnboarding() {
   </Dialog>;
   if (stage === "first" || stage === "second") return <Dialog title={stage === "first" ? "Choose your first arena!" : "One more bout!"} className="intro-lesson" variant="sub" hideClose dismissible={false} onClose={() => undefined}
     footer={<GreenArtButton label={busy ? "STARTING…" : "ENTER ROOKIE"} disabled={busy} autoFocus onClick={() => void start(stage === "first" ? 1 : 2)} />}>
-    <PandaCoach pose={stage === "first" ? "ready" : "kick"} className="intro-panda" />
-    <p>{stage === "first" ? "Let's play! Your first Rookie bout is a free one-on-one against a gentle bot. Your coach has your back — push your partner out!" : "Try your Sakura outfit in another free Rookie bout against easy bots. Use everything you've learned!"}</p>
-    {error && <p role="alert">{error}</p>}
+    <div className="intro-lesson__art"><PandaCoach pose={stage === "first" ? "ready" : "kick"} className="intro-panda" /></div>
+    <p>{stage === "first"
+      ? compactCopy("Free match: push the bot out!", "مسابقه رایگانه. ربات رو از میدان بیرون بنداز!")
+      : compactCopy("Try your Sakura outfit in another free match.", "با لباس ساکورا یه مسابقهٔ رایگان دیگه بازی کن.")}</p>
+    {error && <p className="intro-lesson__error" role="alert">{error === "This guided bout is already completed or not unlocked yet."
+      ? compactCopy("This training match is unavailable.", "این مسابقهٔ آموزشی در دسترس نیست.")
+      : compactCopy("Match couldn't start. Try again.", "مسابقه شروع نشد. دوباره تلاش کن.")}</p>}
   </Dialog>;
   if (stage === "firstWin") return <Dialog title="Your first victory!" className="intro-lesson" variant="sub" hideClose dismissible={false} onClose={() => undefined} footer={<GreenArtButton label="MY GIFT!" autoFocus onClick={() => nextStage("gift")} />}>
-    <PandaCoach pose="celebrate" className="intro-panda" /><p>First place! Fantastic work in the ring. Your first win and XP are saved. Let's celebrate with a new outfit for your wrestler!</p>
+    <div className="intro-lesson__art"><PandaCoach pose="celebrate" className="intro-panda" /></div>
+    <p>{compactCopy("First win! Your reward is ready.", "اولین بردت مبارک! هدیه‌ات آماده‌ست.")}</p>
   </Dialog>;
   if (stage === "gift") return <Dialog title="A new look for you!" className="intro-lesson intro-outfit" variant="sub" hideClose dismissible={false} onClose={() => undefined} footer={<GreenArtButton label="TRY IT ON!" autoFocus onClick={() => {
     settingsStore.update({ appearance: { ...settings.appearance, outfit: OUTFITS.findIndex((o) => o.id === "sakura") }, introStage: "customize" });
     void saveAppearanceRemote(); setWardrobeOpen(true);
   }} />}>
-    <div className="intro-outfit__showcase"><PandaCoach pose="present" className="intro-panda" /><div className="intro-outfit__preview" aria-label="Your gift: Sakura outfit"><Canvas camera={{ fov: 34, position: [0, 0.4, 3.4] }}><hemisphereLight args={["#fff5df", "#65482e", 2]} /><directionalLight position={[3, 4, 3]} intensity={2} /><group position-y={-0.8}><PreviewSumo appearance={{ ...settings.appearance, outfit: OUTFITS.findIndex((o) => o.id === "sakura") }} color="#e2443a" /></group></Canvas></div></div>
-    <p>The Sakura outfit is yours, free! Customise your wrestler with outfits, hair, colours and faces.</p>
+    <div className="intro-lesson__art intro-outfit__showcase"><PandaCoach pose="present" className="intro-panda" /><div className="intro-outfit__preview" aria-label="Your gift: Sakura outfit"><Canvas camera={{ fov: 34, position: [0, 0.4, 3.4] }}><hemisphereLight args={["#fff5df", "#65482e", 2]} /><directionalLight position={[3, 4, 3]} intensity={2} /><group position-y={-0.8}><PreviewSumo appearance={{ ...settings.appearance, outfit: OUTFITS.findIndex((o) => o.id === "sakura") }} color="#e2443a" /></group></Canvas></div></div>
+    <p>{compactCopy("Your free Sakura outfit is ready. Try it on!", "لباس ساکورا هدیهٔ توئه. بپوشش!")}</p>
   </Dialog>;
   if (stage === "goodbye") return <Dialog title="See you in the ring!" className="intro-lesson" variant="sub" hideClose dismissible={false} onClose={() => undefined} footer={<GreenArtButton label="LET'S PLAY!" autoFocus onClick={() => settingsStore.update({ introStage: "done", menuTourCompleted: true })} />}>
-    <PandaCoach pose="bow" className="intro-panda" /><p>Training complete! Watch your progress, keep practising and challenge new rivals. Good luck in every battle — I'll be cheering for you!</p>
+    <div className="intro-lesson__art"><PandaCoach pose="bow" className="intro-panda" /></div>
+    <p>{compactCopy("Training complete. See you in the ring!", "آموزش تموم شد. می‌بینمت توی میدان!")}</p>
   </Dialog>;
   if (!active) return null;
   const next = () => step === STEPS.length - 1 ? nextStage("goodbye") : settingsStore.update({ menuTourIndex: step + 1 });

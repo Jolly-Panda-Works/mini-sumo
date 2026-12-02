@@ -6,7 +6,7 @@
  */
 const SELECTOR = [
   ".dialog__body",
-  ".sub-dialog__body",
+  ".sub-dialog__body:not(.dlg-intro-lesson .sub-dialog__body)",
   ".friends__list",
   ".leaderboard__list",
   ".wardrobe__items",
