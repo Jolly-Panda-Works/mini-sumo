@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { CanvasTexture, SRGBColorSpace, Shape, type Group } from "three";
+import { CanvasTexture, PlaneGeometry, SRGBColorSpace, Shape, type Group, type Mesh } from "three";
 import { playRive, readRiveSample, sampleRiveTrack, type RiveSample } from "../game/riveMotion";
 import { lerpAngle } from "@mini-sumo/shared";
 import { createBody, DEFAULT_CONFIG, tryDash, type SimBody } from "@mini-sumo/sim";
@@ -23,6 +23,11 @@ import { dashFeel } from "../game/dashFeel";
 
 const KEYS: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const MOVE_TARGET = { x: 1, z: 1.5, radius: 0.85 };
+
+const GUIDE_WIDTH = 0.40;
+const GUIDE_SPACING = 0.40;
+const MAX_GUIDE_ARROWS = Math.ceil((DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance) * 2 / GUIDE_SPACING);
+const GUIDE_SLOTS = Array.from({ length: MAX_GUIDE_ARROWS }, (_, index) => index);
 
 const guideArrow = new Shape()
   .moveTo(-0.43, -0.13).lineTo(0.04, -0.13).lineTo(0.04, -0.32)
@@ -94,6 +99,15 @@ function Wrestler({ body, color, p }: { body: SimBody; color: string; p: Practic
 
 function MovementGuide({ p }: { p: Practice }) {
   const arrow = useRef<Group>(null);
+  const arrows = useRef<(Mesh | null)[]>([]);
+  const cells = useMemo(() => [44, 83, 122].map((center) => {
+    const geometry = new PlaneGeometry(GUIDE_WIDTH, 0.87);
+    const uv = geometry.attributes.uv!;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (center + (uv.getX(i) - 0.5) * 39) / 174);
+    return geometry;
+  }), []);
+
+  useEffect(() => () => cells.forEach((cell) => cell.dispose()), [cells]);
   const target = useRef<Group>(null);
   const targetMotion = useRef<RiveSample[]>([]);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -127,25 +141,30 @@ function MovementGuide({ p }: { p: Practice }) {
     target.current?.scale.setScalar(targetCue?.scale ?? 1);
     const guide = arrow.current;
     if (!guide) return;
-    const dx = MOVE_TARGET.x - p.me.x;
-    const dz = MOVE_TARGET.z - p.me.y;
+    const marker = p.step === 0;
+    const dx = (marker ? MOVE_TARGET.x : p.opponent.x) - p.me.x;
+    const dz = (marker ? MOVE_TARGET.z : p.opponent.y) - p.me.y;
     const distance = Math.hypot(dx, dz);
-    const start = 1.10; // Beyond the player ring, whose outer radius is 1.02.
-    const end = distance - MOVE_TARGET.radius - 0.06;
+    const start = 1.10;
+    const end = distance - (marker ? MOVE_TARGET.radius + 0.10 : 1.10);
     const gap = end - start;
-    guide.visible = !p.done && gap > 0.12;
+    guide.visible = !p.done && gap >= GUIDE_WIDTH;
     if (!guide.visible) return;
 
-    const phase = (clock.elapsedTime % 1.25) / 1.25;
-    const t = (start + gap * 0.5) / distance;
-    guide.position.set(p.me.x + dx * t, 0.075, p.me.y + dz * t);
+    guide.position.set(p.me.x, 0.075, p.me.y);
     guide.rotation.y = -Math.atan2(dz, dx);
-    const pulse = texture || reduceMotion ? 1 : 0.55 + 0.45 * Math.sin(Math.PI * phase);
-    guide.scale.setScalar(Math.min(1, gap / 1.35) * pulse);
+    const count = Math.min(MAX_GUIDE_ARROWS, 1 + Math.floor((gap - GUIDE_WIDTH + 1e-6) / GUIDE_SPACING));
+    const spacing = count > 1 ? (gap - GUIDE_WIDTH) / (count - 1) : 0;
+    const first = start + (count > 1 ? GUIDE_WIDTH : gap) / 2;
+    arrows.current.forEach((mesh, index) => {
+      if (!mesh) return;
+      mesh.visible = index < count;
+      if (mesh.visible) mesh.position.x = first + index * spacing;
+    });
   });
 
   return <>
-    <group ref={target} position={[MOVE_TARGET.x, 0.06, MOVE_TARGET.z]} rotation-x={-Math.PI / 2}>
+    {p.step === 0 && <group ref={target} position={[MOVE_TARGET.x, 0.06, MOVE_TARGET.z]} rotation-x={-Math.PI / 2}>
       <mesh>
         <circleGeometry args={[MOVE_TARGET.radius, 36]} />
         <meshBasicMaterial color="#b4e5ff" />
@@ -154,19 +173,18 @@ function MovementGuide({ p }: { p: Practice }) {
         <ringGeometry args={[0.59, MOVE_TARGET.radius, 36]} />
         <meshBasicMaterial color="#105d9d" />
       </mesh>
-    </group>
+    </group>}
     <group ref={arrow} visible={false}>
-      {texture ? (
-        <mesh key="rive-guide" rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[1.8, 0.87]} />
+      {GUIDE_SLOTS.map((index) => texture ? (
+        <mesh key={`rive-${index}`} ref={(mesh) => { arrows.current[index] = mesh; }} rotation-x={-Math.PI / 2} geometry={cells[index % cells.length]} visible={false}>
           <meshBasicMaterial map={texture} color="#ffffff" transparent alphaTest={0.02} depthWrite={false} />
         </mesh>
       ) : (
-        <mesh key="fallback-guide" rotation-x={-Math.PI / 2}>
+        <mesh key={`fallback-${index}`} ref={(mesh) => { arrows.current[index] = mesh; }} rotation-x={-Math.PI / 2} scale={0.37} visible={false}>
           <shapeGeometry args={[guideArrow]} />
           <meshBasicMaterial color="#105d9d" />
         </mesh>
-      )}
+      ))}
     </group>
   </>;
 }
@@ -208,7 +226,7 @@ function PracticeScene({ p, complete, feedback }: { p: Practice; complete: () =>
   });
   return <>
     <Arena theme={themeFor("training")} />
-    {p.step === 0 && <MovementGuide p={p} />}
+    <MovementGuide p={p} />
     <Wrestler body={p.me} color="#E2443A" p={p} />
     {p.step > 0 && <Wrestler body={p.opponent} color="#3D7FE0" p={p} />}
     <Effects /><Callouts />
@@ -269,7 +287,7 @@ export function Tutorial() {
   const titles = [persian ? "به دایرهٔ آبی برو" : "Reach the blue circle", "Land your first dash", "Push them out!", "Choose your dash style"];
   const descriptions = [persian
     ? touch ? "با دستهٔ حرکت، فلش رو تا دایرهٔ آبی دنبال کن." : "با کلیدهای جهت، فلش رو تا دایرهٔ آبی دنبال کن."
-    : touch ? "Use the joystick to follow the arrow to the blue circle." : "Use the arrow keys to follow the arrow to the blue circle.", touch ? "Face our blue partner with the joystick, then tap DASH to hit them!" : "Face our blue partner with WASD or arrows, then press Space to hit them!", "Now finish the move! Push or dash the blue wrestler past the straw rope. Stay inside yourself!", "Nice work! How would you like to dash? You can change this anytime in Settings."];
+    : touch ? "Use the joystick to follow the arrow to the blue circle." : "Use the arrow keys to follow the arrow to the blue circle.", persian ? (touch ? "فلش‌ها رو تا حریف آبی دنبال کن و دکمهٔ حمله رو بزن." : "فلش‌ها رو تا حریف آبی دنبال کن و با کلید فاصله حمله کن.") : (touch ? "Follow the arrows to the blue wrestler, then tap DASH." : "Follow the arrows to the blue wrestler, then press Space to dash."), persian ? "فلش‌ها رو تا حریف دنبال کن و از طناب بیرونش بنداز." : "Follow the arrows to the blue wrestler and push them past the rope.", "Nice work! How would you like to dash? You can change this anytime in Settings."];
   const pose = done || step === 3 ? "cheer" : step === 0 ? "welcome" : "aim";
   const successMessage = ["Perfect footwork! Let's try a dash.", "Great hit! Feel that impact? Now let's win a bout.", "Ring out! You're ready for your first match."][step];
   return <section className="tutorial" aria-label="Learn to play Mini Sumo" onContextMenu={(e) => e.preventDefault()}>

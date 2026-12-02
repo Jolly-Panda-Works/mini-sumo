@@ -45,15 +45,6 @@
                     <KeyFrameDouble frame="60" value="0.35" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="0:10">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble frame="0" value="44" interpolationType="linear"/>
-                    <KeyFrameDouble frame="2" value="44" interpolationType="linear"/>
-                    <KeyFrameDouble frame="12" value="50" interpolationType="linear"/>
-                    <KeyFrameDouble frame="26" value="44" interpolationType="linear"/>
-                    <KeyFrameDouble frame="60" value="44" interpolationType="linear"/>
-                </KeyedProperty>
-            </KeyedObject>
             <KeyedObject objectId="0:11">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble frame="0" value="0.35" interpolationType="linear"/>
@@ -63,15 +54,6 @@
                     <KeyFrameDouble frame="60" value="0.35" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="0:11">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble frame="0" value="83" interpolationType="linear"/>
-                    <KeyFrameDouble frame="16" value="83" interpolationType="linear"/>
-                    <KeyFrameDouble frame="26" value="89" interpolationType="linear"/>
-                    <KeyFrameDouble frame="40" value="83" interpolationType="linear"/>
-                    <KeyFrameDouble frame="60" value="83" interpolationType="linear"/>
-                </KeyedProperty>
-            </KeyedObject>
             <KeyedObject objectId="0:12">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble frame="0" value="0.35" interpolationType="linear"/>
@@ -79,15 +61,6 @@
                     <KeyFrameDouble frame="40" value="1" interpolationType="linear"/>
                     <KeyFrameDouble frame="54" value="0.35" interpolationType="linear"/>
                     <KeyFrameDouble frame="60" value="0.35" interpolationType="linear"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="0:12">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble frame="0" value="122" interpolationType="linear"/>
-                    <KeyFrameDouble frame="30" value="122" interpolationType="linear"/>
-                    <KeyFrameDouble frame="40" value="128" interpolationType="linear"/>
-                    <KeyFrameDouble frame="54" value="122" interpolationType="linear"/>
-                    <KeyFrameDouble frame="60" value="122" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
