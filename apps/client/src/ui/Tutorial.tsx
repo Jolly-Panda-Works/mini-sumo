@@ -183,7 +183,7 @@ export function Tutorial() {
   const descriptions = [touch ? "Hi! I'm your panda coach. Drag the joystick and bring the red wrestler to the golden circle!" : "Hi! I'm your panda coach. Use WASD or arrows to bring the red wrestler to the golden circle!", touch ? "Face our blue partner with the joystick, then tap DASH to hit them!" : "Face our blue partner with WASD or arrows, then press Space to hit them!", "Now finish the move! Push or dash the blue wrestler past the straw rope. Stay inside yourself!", "Nice work! How would you like to dash? You can change this anytime in Settings."];
   const pose = done || step === 3 ? "cheer" : step === 0 ? "welcome" : "aim";
   const successMessage = ["Perfect footwork! Let's try a dash.", "Great hit! Feel that impact? Now let's win a bout.", "Ring out! You're ready for your first match."][step];
-  return <section className="tutorial" aria-label="Learn to play Mini Sumo">
+  return <section className="tutorial" aria-label="Learn to play Mini Sumo" onContextMenu={(e) => e.preventDefault()}>
     {step < 3 && <div className="tutorial__arena">
       <Canvas camera={{ fov: 48, position: [0, 16, 15] }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)} dpr={[1, 1.5]}>
         <color attach="background" args={["#90cce9"]} /><hemisphereLight args={["#fff5df", "#6d4c2f", 2]} /><directionalLight position={[4, 10, 5]} intensity={2} />
