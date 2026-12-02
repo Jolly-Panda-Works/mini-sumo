@@ -151,12 +151,12 @@ function MovementGuide({ p }: { p: Practice }) {
     </group>
     <group ref={arrow} visible={false}>
       {texture ? (
-        <mesh rotation-x={-Math.PI / 2}>
+        <mesh key="rive-guide" rotation-x={-Math.PI / 2}>
           <planeGeometry args={[1.8, 0.87]} />
-          <meshBasicMaterial map={texture} transparent depthWrite={false} />
+          <meshBasicMaterial map={texture} color="#ffffff" transparent alphaTest={0.02} depthWrite={false} />
         </mesh>
       ) : (
-        <mesh rotation-x={-Math.PI / 2}>
+        <mesh key="fallback-guide" rotation-x={-Math.PI / 2}>
           <shapeGeometry args={[guideArrow]} />
           <meshBasicMaterial color="#105d9d" />
         </mesh>
