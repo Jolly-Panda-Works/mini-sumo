@@ -181,6 +181,7 @@ export function Tutorial() {
   };
   const titles = ["Follow the golden marker", "Land your first dash", "Push them out!", "Choose your dash style"];
   const descriptions = [touch ? "Hi! I'm your panda coach. Drag the joystick and bring the red wrestler to the golden circle!" : "Hi! I'm your panda coach. Use WASD or arrows to bring the red wrestler to the golden circle!", touch ? "Face our blue partner with the joystick, then tap DASH to hit them!" : "Face our blue partner with WASD or arrows, then press Space to hit them!", "Now finish the move! Push or dash the blue wrestler past the straw rope. Stay inside yourself!", "Nice work! How would you like to dash? You can change this anytime in Settings."];
+  const persian = import.meta.env.VITE_STORE === "bazaar" || import.meta.env.VITE_STORE === "myket";
   const pose = done || step === 3 ? "cheer" : step === 0 ? "welcome" : "aim";
   const successMessage = ["Perfect footwork! Let's try a dash.", "Great hit! Feel that impact? Now let's win a bout.", "Ring out! You're ready for your first match."][step];
   return <section className="tutorial" aria-label="Learn to play Mini Sumo" onContextMenu={(e) => e.preventDefault()}>
@@ -193,7 +194,13 @@ export function Tutorial() {
     </div>}
     {step < 3 && <div className="tutorial__card">
       <div className="tutorial__guides"><PandaCoach key={pose} className={`tutorial__panda tutorial__panda--${pose}`} pose={done ? "celebrate" : step === 0 ? "ready" : step === 1 ? "reach" : "kick"} /></div>
-      <div className="tutorial__copy"><span className="tutorial__step">{step < 3 ? `PANDA COACH · ${step + 1} / 3` : "READY TO PLAY"}</span><h2>{titles[step]}</h2><p aria-live="polite">{done ? successMessage : coachMessage || descriptions[step]}</p></div>
+      <div className="tutorial__copy">
+        <span className="tutorial__step">{persian
+          ? `مربی پاندا · مرحلهٔ ${(step + 1).toLocaleString("fa-IR")} از ۳`
+          : `PANDA COACH · ${step + 1} / 3`}</span>
+        <h2>{titles[step]}</h2>
+        <p aria-live="polite">{done ? successMessage : coachMessage || descriptions[step]}</p>
+      </div>
     </div>}
     {completionOpen && <Dialog title="Training complete!" className="tutorial-success" variant="sub" hideClose dismissible={false} onClose={chooseOrFinish} footer={<button className="art art--great" autoFocus onClick={chooseOrFinish} aria-label="Great! Let's play"><img src={`${import.meta.env.BASE_URL}ui/btn-great.webp`} alt="" draggable={false} /></button>}>
       <PandaCoach className="tutorial-success__panda" pose="celebrate" />
