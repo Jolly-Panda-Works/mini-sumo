@@ -223,7 +223,7 @@ export function App() {
   return (
     <div className="app">
       {/* The 3D arena is the match environment: only mounted in a room. Home has its own backdrop. */}
-      <div className="stage">{inRoom ? <GameCanvas /> : <HomeBackground />}</div>
+      <div className="stage">{inRoom ? <GameCanvas touch={touch} /> : <HomeBackground />}</div>
       <div className="ui">
         {screen}
         {!needsName && !needsTutorial && <MenuOnboarding />}

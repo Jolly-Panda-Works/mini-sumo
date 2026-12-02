@@ -19,7 +19,7 @@ export function practiceImpact(hit: ImpactPayload, showCallout = true) {
   dustBus.emit({ x: hit.x, y: hit.y, count: 12, speed: 1.8 });
   shakeBus.emit(Math.min(0.4, hit.strength / 24));
   punchBus.emit(Math.min(0.45, hit.strength / 24));
-  if (hit.strength > 4) hitStop.until = now + 45;
+  if (hit.strength > 4) hitStop.until = now + 22;
   if (showCallout) calloutBus.emit({ text: hit.counter ? "COUNTER!" : hit.clash ? "CLASH!" : "NICE HIT!", x: hit.x, y: hit.y, color: "#ffd166" });
   audio.impact(hit.strength); vibrate(Math.min(55, 15 + hit.strength * 3));
 }
@@ -31,7 +31,7 @@ export function practiceSuccess(x: number, y: number, ringOut: boolean) {
   if (ringOut) {
     const now = performance.now();
     focusBus.emit({ x, y, ms: 2200, zoom: 0.28 });
-    slowMo.from = now; slowMo.until = now + 1300; slowMo.factor = 0.55;
+    slowMo.from = now; slowMo.until = now + 550; slowMo.factor = 0.7;
     audio.eliminated(); audio.crowdCheer();
   } else audio.sample("thud", 1.1);
 }

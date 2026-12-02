@@ -11,7 +11,7 @@ import { ItemFlag } from "./PowerUpFlags";
 import { themeFor } from "./arenaThemes";
 import { uiStore } from "../uiStore";
 
-export function GameCanvas() {
+export function GameCanvas({ touch }: { touch: boolean }) {
   const session = useStore(sessionStore);
   const game = useStore(gameStore);
   const ui = useStore(uiStore);
@@ -21,17 +21,17 @@ export function GameCanvas() {
 
   return (
     <Canvas
-      shadows
-      dpr={[1, 2]}
+      shadows={!touch}
+      dpr={touch ? 1 : [1, 2]}
       camera={{ fov: 40, near: 0.1, far: 200, position: [0, 15, 12] }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: !touch, powerPreference: "high-performance" }}
       aria-label="Mini Sumo arena"
     >
       <color attach="background" args={[theme.sky]} />
       <fog attach="fog" args={[theme.sky, 32, 70]} />
       <hemisphereLight args={[theme.hemiSky, theme.hemiGround, 1.1]} />
       <directionalLight
-        castShadow
+        castShadow={!touch}
         position={[7, 16, 9]}
         color={theme.light}
         intensity={theme.lightIntensity}

@@ -489,12 +489,12 @@ class RoomManager {
       if (msg.strength > 3.5) shakeBus.emit(Math.min(1, msg.strength / 9));
       // Strong hits: a split-second freeze (hit-stop) and a camera punch.
       if (msg.strength >= 6) {
-        hitStop.until = Math.max(hitStop.until, now + Math.min(110, 40 + msg.strength * 5));
+        hitStop.until = Math.max(hitStop.until, now + Math.min(42, 16 + msg.strength * 2));
         punchBus.emit(Math.min(1, (msg.strength - 4) / 8));
       }
       // Two dashes meeting: a clash (both bounce) or a counter (the later dash wins).
       if (msg.clash) {
-        hitStop.until = Math.max(hitStop.until, now + 150);
+        hitStop.until = Math.max(hitStop.until, now + 50);
         punchBus.emit(0.8);
         shakeBus.emit(0.8);
         pulseBus.emit({ x: msg.x, y: msg.y, color: "#FFFFFF", size: 2.2 });
@@ -502,7 +502,7 @@ class RoomManager {
         audio.sample("clash");
       } else if (msg.counter) {
         const counter = this.state?.players.get(msg.counter);
-        hitStop.until = Math.max(hitStop.until, now + 130);
+        hitStop.until = Math.max(hitStop.until, now + 45);
         punchBus.emit(0.7);
         pulseBus.emit({ x: msg.x, y: msg.y, color: PLAYER_COLORS[(counter?.colorIndex ?? 0) % PLAYER_COLORS.length]!.hex, size: 2 });
         calloutBus.emit({ text: "COUNTER!", x: msg.x, y: msg.y, color: "#FFC23C", size: 0.75, follow: msg.counter });
@@ -547,13 +547,13 @@ class RoomManager {
         });
         const now = performance.now();
         if (othersAlive <= 1) {
-          Object.assign(slowMo, { from: now, until: now + 1200, factor: 0.25 });
+          Object.assign(slowMo, { from: now, until: now + 550, factor: 0.65 });
           focusBus.emit({ x: player.x, y: player.y, ms: 1700, zoom: 0.42 });
           bannerBus.emit({ text: msg.by ? "OSHIDASHI!" : "RING OUT!", tone: "out", flash: true });
           audio.sample("ringout-final");
         } else {
           if (isYou || msg.by === this.sessionId) {
-            hitStop.until = Math.max(hitStop.until, now + 90);
+            hitStop.until = Math.max(hitStop.until, now + 30);
             punchBus.emit(0.6);
           }
           calloutBus.emit({ text: "OUT!", x: player.x, y: player.y, color: "#FF5D73", size: 0.9 });
