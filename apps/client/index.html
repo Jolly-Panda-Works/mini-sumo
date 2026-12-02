@@ -97,14 +97,18 @@
         width: 100%;
         height: 100%;
       }
-      /* The slot inside the frame (bar-frame: 9.4–90.8 % across, 34.3–58.3 % down). The fill
-         art is thicker than the slot, so it is trimmed top and bottom (cover), never stretched */
+      /* The opaque original provides the empty track. The front copy exposes only the slot. */
+      .boot__frame--front {
+        z-index: 2;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 828 272'%3E%3Cpath fill='white' fill-rule='evenodd' d='M0 0H828V272H0Z M102 92H726Q745 92 745 111V141Q745 159 726 159H102Q83 159 83 141V111Q83 92 102 92Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      }
+      /* The fill extends under the rounded rim, with the original track behind it. */
       .boot__track {
         position: absolute;
-        left: 9.42%;
-        right: 9.18%;
-        top: 34.25%;
-        bottom: 41.73%;
+        left: 9%;
+        right: 9%;
+        top: 33%;
+        bottom: 41%;
       }
       .boot__fill {
         position: absolute;
@@ -125,6 +129,7 @@
         overflow: hidden;
       }
       .boot__run {
+        z-index: 1;
         display: block;
         height: 100%;
         width: 2200%;
@@ -134,6 +139,7 @@
       .boot__label {
         display: flex;
         align-items: center;
+        z-index: 3;
         gap: 10px;
         font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
       }
@@ -223,3 +229,4 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+          <img class="boot__frame boot__frame--front" src="./boot/bar-frame.webp" alt="" />
