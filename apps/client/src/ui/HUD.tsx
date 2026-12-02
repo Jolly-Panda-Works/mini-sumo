@@ -55,15 +55,16 @@ export function HUD({ touch }: { touch: boolean }) {
 
       {!touch && you?.alive !== false && (
         <div className="hud__bottom">
-          {/* Keyboard: the dash drum, its recharge bar and the key */}
-          <div className={`kb-dash${dashReady ? " kb-dash--ready" : ""}`} role="status" aria-label={automatic ? "Auto dash recharge" : dashReady ? "Press Space to dash" : "Dash recharging"}>
-            <img className="kb-dash__icon" src={`${BASE}hud/dash.webp`} alt="" width={256} height={256} draggable={false} />
-            <span className="kb-dash__bar">
-              <span className="kb-dash__fill" style={{ transform: `scaleX(${dashProgress})` }} />
-              <span className="kb-dash__label">{dashReady ? automatic ? "AUTO READY" : "DASH READY" : `${automatic ? "AUTO" : "DASH"} ${(you!.dashCooldownMs / 1000).toFixed(1)}s`}</span>
-            </span>
-            {!automatic && <KeyCap>Space</KeyCap>}
-          </div>
+          {!automatic && (
+            <div className={`kb-dash${dashReady ? " kb-dash--ready" : ""}`} role="status" aria-label={dashReady ? "Press Space to dash" : "Dash recharging"}>
+              <img className="kb-dash__icon" src={`${BASE}hud/dash.webp`} alt="" width={256} height={256} draggable={false} />
+              <span className="kb-dash__bar">
+                <span className="kb-dash__fill" style={{ transform: `scaleX(${dashProgress})` }} />
+                <span className="kb-dash__label">{dashReady ? "DASH READY" : `DASH ${(you!.dashCooldownMs / 1000).toFixed(1)}s`}</span>
+              </span>
+              <KeyCap>Space</KeyCap>
+            </div>
+          )}
           <p className="hud__keys">
             <span>
               <KeyCap>W</KeyCap>
@@ -71,9 +72,7 @@ export function HUD({ touch }: { touch: boolean }) {
               <KeyCap>S</KeyCap>
               <KeyCap>D</KeyCap> or arrows: move
             </span>
-            <span>
-              {automatic ? "Auto dash: approach an opponent" : <><KeyCap>Space</KeyCap> dash</>}
-            </span>
+            {!automatic && <span><KeyCap>Space</KeyCap> dash</span>}
             <span>
               <KeyCap>Esc</KeyCap> settings
             </span>
