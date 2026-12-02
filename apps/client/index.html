@@ -96,22 +96,22 @@
         inset: 0;
         width: 100%;
         height: 100%;
-      }
-      /* The opaque original provides the empty track. The front copy exposes only the slot. */
-      .boot__frame--front {
         z-index: 2;
+        /* Punch out the opaque center so the fill and track show through. */
         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 828 272'%3E%3Cpath fill='white' fill-rule='evenodd' d='M0 0H828V272H0Z M102 92H726Q745 92 745 111V141Q745 159 726 159H102Q83 159 83 141V111Q83 92 102 92Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
       }
-      /* The fill extends under the rounded rim, with the original track behind it. */
+      /* The empty track is its own layer behind the fill and frame. */
       .boot__track {
         position: absolute;
         left: 9%;
         right: 9%;
         top: 33%;
         bottom: 41%;
+        background: linear-gradient(110deg, #f8e6bf, #f4dfb2);
       }
       .boot__fill {
         position: absolute;
+        z-index: 1;
         inset: 0;
         width: 100%;
         height: 100%;
@@ -121,6 +121,7 @@
       }
       .boot__runner {
         position: absolute;
+        z-index: 3;
         bottom: -19%;
         left: 1%;
         height: 279%;
@@ -129,7 +130,6 @@
         overflow: hidden;
       }
       .boot__run {
-        z-index: 1;
         display: block;
         height: 100%;
         width: 2200%;
@@ -139,7 +139,6 @@
       .boot__label {
         display: flex;
         align-items: center;
-        z-index: 3;
         gap: 10px;
         font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
       }
@@ -209,11 +208,11 @@
       <img class="boot__logo" src="./boot/game-logo.webp" alt="" />
       <div class="boot__ui">
         <div class="boot__bar">
-          <img class="boot__frame" src="./boot/bar-frame.webp" alt="" />
           <div class="boot__track">
             <img class="boot__fill" src="./boot/bar-fill.webp" alt="" />
             <div class="boot__runner"><img class="boot__run" src="./boot/run.webp" alt="" /></div>
           </div>
+          <img class="boot__frame" src="./boot/bar-frame.webp" alt="" />
         </div>
         <div class="boot__label">
           <img src="./boot/loading.webp" alt="Loading" width="319" height="57" />
@@ -229,4 +228,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-          <img class="boot__frame boot__frame--front" src="./boot/bar-frame.webp" alt="" />
