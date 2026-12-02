@@ -1,8 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { HUD } from "../../client/src/ui/HUD";
-import { TouchControls } from "../../client/src/ui/TouchControls";
 
 const settings = vi.hoisted(() => ({ dashMode: "manual", joystick: "fixed" }));
 vi.mock("../../client/src/settings", () => ({
@@ -18,7 +16,10 @@ vi.mock("../../client/src/ui/MainMenu", () => ({ GearIcon: () => null }));
 vi.mock("../../client/src/ui/PlayerFrames", () => ({ PlayerFrames: () => null }));
 
 describe("match dash controls", () => {
-  it.each(["auto", "manual"])("renders dash controls only in manual mode (%s)", (mode) => {
+  it.each(["auto", "manual"])("renders dash controls only in manual mode (%s)", async (mode) => {
+    const hudPath = "../../client/src/ui/HUD.tsx";
+    const touchPath = "../../client/src/ui/TouchControls.tsx";
+    const [{ HUD }, { TouchControls }] = await Promise.all([import(hudPath), import(touchPath)]);
     settings.dashMode = mode;
     const touch = renderToStaticMarkup(createElement(TouchControls));
     const keyboard = renderToStaticMarkup(createElement(HUD, { touch: false }));
