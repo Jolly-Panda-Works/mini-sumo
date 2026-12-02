@@ -1,0 +1,246 @@
+<Rive version="1" kind="fragment">
+    <Artboard name="Tutorial Guide" id="0:20" defaultStateMachineId="0:1" width="174" height="84">
+        <Shape name="Chevron 1" id="0:10" x="44" y="42" opacity="1">
+            <PointsPath name="Chevron outline" isClosed="true" isClockwise="true">
+                <StraightVertex x="-14" y="-19"/><StraightVertex x="-2" y="-19"/>
+                <StraightVertex x="17" y="0"/><StraightVertex x="-2" y="19"/>
+                <StraightVertex x="-14" y="19"/><StraightVertex x="4" y="0"/>
+            </PointsPath>
+            <Fill><SolidColor colorValue="FF103523"/></Fill>
+            <Stroke thickness="3"><SolidColor colorValue="FF6DF8A5"/></Stroke>
+        </Shape>
+        <Shape name="Chevron 2" id="0:11" x="83" y="42" opacity="0.35">
+            <PointsPath name="Chevron outline" isClosed="true" isClockwise="true">
+                <StraightVertex x="-14" y="-19"/><StraightVertex x="-2" y="-19"/>
+                <StraightVertex x="17" y="0"/><StraightVertex x="-2" y="19"/>
+                <StraightVertex x="-14" y="19"/><StraightVertex x="4" y="0"/>
+            </PointsPath>
+            <Fill><SolidColor colorValue="FF103523"/></Fill>
+            <Stroke thickness="3"><SolidColor colorValue="FF6DF8A5"/></Stroke>
+        </Shape>
+        <Shape name="Chevron 3" id="0:12" x="122" y="42" opacity="0.35">
+            <PointsPath name="Chevron outline" isClosed="true" isClockwise="true">
+                <StraightVertex x="-14" y="-19"/><StraightVertex x="-2" y="-19"/>
+                <StraightVertex x="17" y="0"/><StraightVertex x="-2" y="19"/>
+                <StraightVertex x="-14" y="19"/><StraightVertex x="4" y="0"/>
+            </PointsPath>
+            <Fill><SolidColor colorValue="FF103523"/></Fill>
+            <Stroke thickness="3"><SolidColor colorValue="FF6DF8A5"/></Stroke>
+        </Shape>
+        <StateMachine name="Preview" id="0:1">
+            <StateMachineLayer name="Motion">
+                <AnyState/>
+                <ExitState/>
+                <EntryState><StateTransition stateToId="0:2"/></EntryState>
+                <AnimationState animationId="0:3" id="0:2"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation name="Guide Loop" id="0:3" duration="60" loopValue="loop">
+            <KeyedObject objectId="0:10">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="2" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="26" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="60" value="0.35" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:10">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="44" interpolationType="linear"/>
+                    <KeyFrameDouble frame="2" value="44" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="50" interpolationType="linear"/>
+                    <KeyFrameDouble frame="26" value="44" interpolationType="linear"/>
+                    <KeyFrameDouble frame="60" value="44" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:11">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="16" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="26" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="40" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="60" value="0.35" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:11">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="83" interpolationType="linear"/>
+                    <KeyFrameDouble frame="16" value="83" interpolationType="linear"/>
+                    <KeyFrameDouble frame="26" value="89" interpolationType="linear"/>
+                    <KeyFrameDouble frame="40" value="83" interpolationType="linear"/>
+                    <KeyFrameDouble frame="60" value="83" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:12">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="30" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="40" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="54" value="0.35" interpolationType="linear"/>
+                    <KeyFrameDouble frame="60" value="0.35" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:12">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="122" interpolationType="linear"/>
+                    <KeyFrameDouble frame="30" value="122" interpolationType="linear"/>
+                    <KeyFrameDouble frame="40" value="128" interpolationType="linear"/>
+                    <KeyFrameDouble frame="54" value="122" interpolationType="linear"/>
+                    <KeyFrameDouble frame="60" value="122" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <Artboard name="Panel Motion" id="1:20" defaultStateMachineId="1:1" width="360" height="240">
+        <Shape name="Panel" id="1:10" x="180" y="120">
+            <Rectangle width="312" height="174" cornerRadiusTL="18"/>
+            <Fill><SolidColor colorValue="FFFFECC9"/></Fill>
+            <Stroke thickness="5"><SolidColor colorValue="FF8B4E28"/></Stroke>
+        </Shape>
+        <StateMachine name="Preview" id="1:1">
+            <StateMachineLayer name="Motion">
+                <AnyState/>
+                <ExitState/>
+                <EntryState><StateTransition stateToId="1:2"/></EntryState>
+                <AnimationState animationId="1:3" id="1:2"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation name="Open" id="1:3" duration="16">
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="1" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="132" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="119" interpolationType="linear"/>
+                    <KeyFrameDouble frame="16" value="120" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="0.96" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="1.015" interpolationType="linear"/>
+                    <KeyFrameDouble frame="16" value="1" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0.96" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="1.015" interpolationType="linear"/>
+                    <KeyFrameDouble frame="16" value="1" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Close" id="1:4" duration="10">
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="10" value="0" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="120" interpolationType="linear"/>
+                    <KeyFrameDouble frame="10" value="130" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="10" value="0.96" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="10" value="0.96" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <Artboard name="Notice Motion" id="2:20" defaultStateMachineId="2:1" width="360" height="110">
+        <Shape name="Notice" id="2:10" x="180" y="55">
+            <Rectangle width="306" height="52" cornerRadiusTL="14"/>
+            <Fill><SolidColor colorValue="FF24476A"/></Fill>
+            <Stroke thickness="3"><SolidColor colorValue="FFF7C970"/></Stroke>
+        </Shape>
+        <StateMachine name="Preview" id="2:1">
+            <StateMachineLayer name="Motion">
+                <AnyState/>
+                <ExitState/>
+                <EntryState><StateTransition stateToId="2:2"/></EntryState>
+                <AnimationState animationId="2:3" id="2:2"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation name="Show" id="2:3" duration="17">
+            <KeyedObject objectId="2:10">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="linear"/>
+                    <KeyFrameDouble frame="13" value="1" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:10">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="72" interpolationType="linear"/>
+                    <KeyFrameDouble frame="13" value="52" interpolationType="linear"/>
+                    <KeyFrameDouble frame="17" value="55" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Dismiss" id="2:4" duration="12">
+            <KeyedObject objectId="2:10">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="0" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:10">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="55" interpolationType="linear"/>
+                    <KeyFrameDouble frame="12" value="43" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <Artboard name="Match Effect" id="3:20" defaultStateMachineId="3:1" width="200" height="150">
+        <Shape name="Impact ring" id="3:10" x="100" y="75">
+            <Ellipse width="102" height="102"/>
+            <Stroke thickness="6"><SolidColor colorValue="FF72DFFF"/></Stroke>
+        </Shape>
+        <StateMachine name="Preview" id="3:1">
+            <StateMachineLayer name="Motion">
+                <AnyState/>
+                <ExitState/>
+                <EntryState><StateTransition stateToId="3:2"/></EntryState>
+                <AnimationState animationId="3:3" id="3:2"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation name="Impact" id="3:3" duration="25">
+            <KeyedObject objectId="3:10">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="linear"/>
+                    <KeyFrameDouble frame="4" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="25" value="0" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:10">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="0.36" interpolationType="linear"/>
+                    <KeyFrameDouble frame="7" value="0.68" interpolationType="linear"/>
+                    <KeyFrameDouble frame="25" value="1.22" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:10">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0.36" interpolationType="linear"/>
+                    <KeyFrameDouble frame="7" value="0.68" interpolationType="linear"/>
+                    <KeyFrameDouble frame="25" value="1.22" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>
