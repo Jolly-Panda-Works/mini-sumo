@@ -1,3 +1,4 @@
+import { useFeatureOpened } from "./featureAnalytics";
 import { useEffect } from "react";
 import type { LedgerCategory } from "@mini-sumo/shared";
 import { economyStore, loadLedger, refreshProfile } from "../network/economyClient";
@@ -15,6 +16,7 @@ const LABELS: Record<LedgerCategory, string> = {
   match_reward: "Bout reward",
   daily_bonus: "Daily bonus",
   daily_gift: "Daily coins",
+  ad_reward: "Rewarded ad",
   level_up: "Level up",
   coin_purchase: "Coin pack",
   cosmetic_purchase: "Shop",
@@ -23,6 +25,7 @@ const LABELS: Record<LedgerCategory, string> = {
 
 /** Balance, totals and transaction history (from the server ledger). */
 export function Wallet() {
+  useFeatureOpened("wallet");
   const economy = useStore(economyStore);
   const profile = economy.profile;
 

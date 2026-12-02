@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
-  DAILY_GIFT_COINS, APPEARANCE_LIMITS, NAME_MAX_LENGTH,
+  AD_RULES, DAILY_GIFT_COINS, APPEARANCE_LIMITS, validateUsername, usernameKey,
   Currency,
   STARTER_ITEMS,
   restrictToOwned,
@@ -38,6 +38,8 @@ export class EconomyError extends Error {
       | "not_friends"
       | "friend_offline"
       | "bad_request"
+      | "username_invalid"
+      | "username_taken"
       | "store_unavailable"
       | "purchase_invalid"
       | "unknown_arena"
@@ -235,6 +237,27 @@ export class Economy {
     if (!columns.some((c) => c.name === "profile_updated_at")) this.db.exec("ALTER TABLE accounts ADD COLUMN profile_updated_at TEXT NOT NULL DEFAULT ''");
     // Bot players: real accounts for the leaderboard, friends and in-game bots.
     if (!columns.some((c) => c.name === "is_bot")) this.db.exec("ALTER TABLE accounts ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0");
+    if (!columns.some((c) => c.name === "username_key")) {
+      this.tx(() => {
+        this.db.exec("ALTER TABLE accounts ADD COLUMN username_key TEXT");
+        const accounts = rows<{ id: string; name: string }>(
+          this.db.prepare("SELECT id, name FROM accounts WHERE is_bot = 0 AND name != '' ORDER BY created_at, rowid").all(),
+        );
+        const seen = new Set<string>();
+        const update = this.db.prepare("UPDATE accounts SET name = ?, username_key = ? WHERE id = ?");
+        for (const account of accounts) {
+          const name = validateUsername(account.name);
+          const key = name ? usernameKey(name) : null;
+          if (!name || !key || seen.has(key)) {
+            update.run("", null, account.id);
+            continue;
+          }
+          seen.add(key);
+          update.run(name, key, account.id);
+        }
+        this.db.exec("CREATE UNIQUE INDEX accounts_username ON accounts(username_key) WHERE username_key IS NOT NULL");
+      });
+    }
     this.db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     // Keys for extra devices on an account (restored with an email)
     this.db.exec(
@@ -294,6 +317,62 @@ export class Economy {
     if (result.duplicate) throw new EconomyError("bad_request", "Already claimed today. Come back tomorrow.");
     this.emit("daily_gift", { accountId, amount: DAILY_GIFT_COINS });
     return { granted: DAILY_GIFT_COINS, balance: result.balance };
+  }
+
+  // ------------------------------------------------------------ rewarded ads
+
+  /** Rewarded ads paid today (UTC), and when the last one was paid. */
+  private adRewardsToday(accountId: string): { count: number; last: string } {
+    const found = row<{ n: number; last: string | null }>(
+      this.db
+        .prepare("SELECT COUNT(*) AS n, MAX(created_at) AS last FROM transactions WHERE account_id = ? AND category = 'ad_reward' AND created_at >= ?")
+        .get(accountId, `${utcDay(this.now())}T00:00:00.000Z`),
+    );
+    return { count: found?.n ?? 0, last: found?.last ?? "" };
+  }
+
+  /** Rewarded ads left today, and when the next one can be watched ("" = now). */
+  adRewardStatus(accountId: string): { left: number; nextAt: string } {
+    const { count, last } = this.adRewardsToday(accountId);
+    const left = Math.max(0, AD_RULES.rewardedDailyLimit - count);
+    const ready = last ? Date.parse(last) + AD_RULES.rewardedCooldownMs : 0;
+    return { left, nextAt: left > 0 && ready > this.now().getTime() ? new Date(ready).toISOString() : "" };
+  }
+
+  /**
+   * Pays a verified rewarded ad once, within the daily limit and cooldown.
+   */
+  claimAdReward(accountId: string, adId: unknown): { credited: boolean; coins: number; balance: number; left: number } {
+    if (!this.flags.economy || !this.flags.adRewards) throw new EconomyError("disabled", "Rewarded ads are not available.");
+    if (typeof adId !== "string" || !/^[\w-]{8,64}$/.test(adId)) throw new EconomyError("bad_request", "Unknown ad.");
+    this.account(accountId);
+    const key = `tapsell:${adId}`;
+    return this.tx(() => {
+      const recorded = this.recordedAdReward(accountId, adId);
+      if (recorded) return recorded;
+      const { left, nextAt } = this.adRewardStatus(accountId);
+      if (left <= 0) throw new EconomyError("bad_request", "No more rewarded ads today. Come back tomorrow.");
+      if (nextAt) throw new EconomyError("bad_request", "The next rewarded ad isn't ready yet.");
+      const result = this.apply({
+        accountId,
+        currency: Currency.Coins,
+        amount: AD_RULES.rewardedCoins,
+        category: "ad_reward",
+        reason: "Rewarded ad",
+        key,
+      });
+      this.emit("ad_reward", { accountId, amount: AD_RULES.rewardedCoins });
+      return { credited: true, coins: AD_RULES.rewardedCoins, balance: result.balance, left: left - 1 };
+    });
+  }
+
+  recordedAdReward(accountId: string, adId: string) {
+    const previous = row<{ account_id: string }>(
+      this.db.prepare("SELECT account_id FROM transactions WHERE idempotency_key = ?").get(`tapsell:${adId}`),
+    );
+    if (!previous) return null;
+    if (previous.account_id !== accountId) throw new EconomyError("bad_request", "This ad was already redeemed.");
+    return { credited: false, coins: AD_RULES.rewardedCoins, balance: this.balance(accountId), left: this.adRewardStatus(accountId).left };
   }
 
   introRounds(accountId: string): number[] {
@@ -583,6 +662,7 @@ export class Economy {
     const account = this.account(accountId);
     const today = utcDay(this.now());
     const earned = account.reward_day === today ? account.reward_day_total : 0;
+    const ads = this.adRewardStatus(accountId);
     return {
       accountId,
       introRounds: this.introRounds(accountId),
@@ -598,6 +678,8 @@ export class Economy {
         cap: ECONOMY.rewards.dailyCap,
         firstMatchBonusAvailable: account.bonus_day !== today,
         giftAvailable: this.dailyGiftAvailable(accountId),
+        adRewardsLeft: ads.left,
+        nextAdAt: ads.nextAt,
       },
     };
   }
@@ -625,16 +707,18 @@ export class Economy {
       match_id: string | null;
       item_id: string | null;
       created_at: string;
+      balance_after: number;
     }>(
       this.db
         .prepare(
-          "SELECT id, currency, amount, category, reason, match_id, item_id, created_at FROM transactions WHERE account_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+          "SELECT id, currency, amount, category, reason, match_id, item_id, created_at, balance_after FROM transactions WHERE account_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
         )
         .all(accountId, count),
     ).map((t) => ({
       id: t.id,
       currency: t.currency,
       amount: t.amount,
+      balanceAfter: t.balance_after,
       category: t.category,
       reason: t.reason,
       matchId: t.match_id,
@@ -658,6 +742,24 @@ export class Economy {
     return restrictToOwned(sanitizeAppearance(parsed), this.owned(accountId));
   }
 
+  private reserveUsername(accountId: string, name: string): void {
+    const key = usernameKey(name);
+    const owner = this.db.prepare("SELECT id FROM accounts WHERE username_key = ? AND id != ?").get(key, accountId);
+    if (owner) throw new EconomyError("username_taken", "This username is already taken.");
+    this.db.prepare("UPDATE accounts SET name = ?, username_key = ? WHERE id = ?").run(name, key, accountId);
+  }
+
+  setUsername(accountId: string, raw: unknown, policy: unknown): string {
+    const name = validateUsername(raw, policy === "persian" ? "persian" : "international");
+    if (!name) throw new EconomyError("username_invalid", "Enter a valid username of 3 to 16 characters.");
+    this.tx(() => {
+      this.account(accountId);
+      this.reserveUsername(accountId, name);
+      this.db.prepare("UPDATE accounts SET profile_updated_at = MAX(profile_updated_at, ?) WHERE id = ?").run(this.timestamp(), accountId);
+    });
+    return name;
+  }
+
   /**
    * Merges a device's copy of the profile (sent when it reaches the server again).
    * Name and look: the newer side wins (the look only with owned items). XP, matches and
@@ -672,11 +774,19 @@ export class Economy {
     const clientAt = at && at.getTime() <= this.now().getTime() + 5 * 60_000 ? at.toISOString() : "";
     const serverAt = account.profile_updated_at ?? "";
     if (clientAt && clientAt > serverAt) {
-      const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim().slice(0, NAME_MAX_LENGTH) : "";
+      const name = validateUsername(body.name, body.usernamePolicy === "persian" ? "persian" : "international");
       const appearance = restrictToOwned(sanitizeAppearance(body.appearance), this.owned(accountId));
-      this.db
-        .prepare("UPDATE accounts SET name = ?, appearance = ?, profile_updated_at = ? WHERE id = ?")
-        .run(name || account.name || "", JSON.stringify(appearance), clientAt, accountId);
+      this.tx(() => {
+        if (name && name !== account.name) {
+          try {
+            this.reserveUsername(accountId, name);
+          } catch (error) {
+            if (!(error instanceof EconomyError) || error.code !== "username_taken") throw error;
+          }
+        }
+        this.db.prepare("UPDATE accounts SET appearance = ?, profile_updated_at = ? WHERE id = ?")
+          .run(JSON.stringify(appearance), clientAt, accountId);
+      });
     }
     const count = (value: unknown, max: number) =>
       typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;

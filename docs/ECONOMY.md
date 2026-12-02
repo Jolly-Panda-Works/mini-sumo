@@ -13,7 +13,7 @@ A server-authoritative virtual-currency economy: earn **Sumo Coins** by playing,
 | Identity | None. A player was a per-connection Colyseus session id. |
 | Persistence | None on the server. The client kept settings (name, look) in `localStorage`. |
 | Currency, inventory, rewards | None. |
-| Customisation | `packages/shared/src/appearance.ts`: 4 indexes (hair, hair colour, face, outfit), all free. |
+| Customisation | `packages/shared/src/appearance.ts`: 5 indexes (hair, hair colour, face, outfit, mask), all free. |
 | Matches | `GameSession` (authoritative, framework-free) inside `MiniSumoRoom`; quick match with bot fill; private rooms. |
 | Offline mode | The client runs `GameSession` locally when no server is reachable. |
 
@@ -43,6 +43,7 @@ All values are in `apps/server/src/economy/config.ts` (`ECONOMY`).
 | Welcome gift | 200 | Once per player: enough for a first Rookie bout. |
 | Training bout | 0 | Free practice: no coins, but XP and stats (the round lasted ≥ 20 s and you didn't leave it). |
 | Daily coins | +100 | Once per day from the coin shop. |
+| Rewarded ad | +50 | Prepared, not live: 5 a day, 5 minutes apart. Needs a native ad plugin (see [ADS.fa.md](ADS.fa.md)). |
 | Level up | 50 + 25 × level | For every level reached. |
 | Paid arena win | prize | See below. |
 
@@ -139,12 +140,13 @@ The ledger is append-only; tests check that the ledger sum always equals the bal
 | `prize:<matchId>` | the single prize of a match |
 | `reward:<matchId>:<account>` | free bout reward |
 | `purchase:<account>:<clientKey>` | cosmetic purchase (client sends a UUID per click) |
+| `ad:<account>:<adId>` | rewarded ad (client sends a UUID per watched ad) |
 
 Tables: `accounts`, `wallets`, `transactions`, `ownership`, `arena_entries`, `settlements`, `match_results` (schema in `Economy.ts`). The database file is `DATABASE_PATH` (default `data/mini-sumo.db`, relative to the server's working directory). Back it up; it is the only copy of player balances.
 
 ## Cosmetic shop
 
-The shop **is** the existing wardrobe, organised in tabs (hair, colour, face, outfit; 36 items). Each appearance option has a stable item id (`hair.mohawk`, `hairColor.blue`, …). Three items per category are free starter items owned by everyone, also offline; every other item has a price in `COSMETIC_PRICES` (`packages/shared/src/economy.ts`), the single table the server charges from. Bought items are owned for good and listed first in their tab.
+The shop **is** the existing wardrobe, organised in tabs (hair, colour, face, mask, outfit). Each appearance option has a stable item id (`hair.mohawk`, `hairColor.blue`, …). Three items per category (for masks, just "No mask") are free starter items owned by everyone, also offline; every other item has a price in `COSMETIC_PRICES` (`packages/shared/src/economy.ts`), the single table the server charges from. Bought items are owned for good and listed first in their tab.
 
 - Locked options show their price; picking one previews it on your wrestler (try before you buy).
 - *Buy* calls `POST /api/shop/purchase` with the item id and a UUID idempotency key. The server takes the price from its own catalog, debits and grants ownership in one transaction. Buying something you own never charges again.
@@ -166,6 +168,7 @@ The coin shop (coin button on the home screen) lists six Sumo Coin packs (`COIN_
 | `SHOP_ENABLED` | `true` | Cosmetic purchases. |
 | `PREMIUM_CURRENCY_ENABLED` | `false` | Gems. Keep off. |
 | `REAL_MONEY_PURCHASES_ENABLED` | `false` | Keep off. Even when set, no checkout can succeed: no provider exists. |
+| `AD_REWARDS_ENABLED` | `false` | Rewarded ads pay coins online. The server takes the client's word (bounded by the daily limit) until the ad network can confirm views. |
 
 ## Payments (prepared, not active)
 
@@ -190,6 +193,7 @@ To add a provider later:
 | `GET /api/profile` | token | Balances, owned items, look, stats, daily progress |
 | `GET /api/ledger?limit=` | token | Transaction history |
 | `POST /api/shop/purchase` | token | `{ itemId, idempotencyKey }` |
+| `POST /api/ads/reward` | token | `{ adId }`: pays one watched rewarded ad |
 | `PUT /api/profile/appearance` | token | Save the equipped look (owned items only) |
 | `POST /api/payments/checkout` | token | Always `501` |
 

@@ -1,3 +1,4 @@
+import { useStepView, finishStep } from "./onboardingAnalytics";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace, Shape, type Group, type Mesh } from "three";
@@ -266,7 +267,8 @@ export function Tutorial() {
     return () => window.clearTimeout(timer);
   }, [done, step, skipped]);
   const begin = () => requestPracticeDash(p);
-  const changeStep = (next: number) => { reset(p, next); setCoachMessage(""); setDone(false); setStep(next); setKnob({ x: 0, y: 0 }); };
+  useStepView("practice_" + step);
+  const changeStep = (next: number) => { finishStep("practice_" + step, next === 3 && (!done || skipped) ? "skipped" : "completed"); reset(p, next); setCoachMessage(""); setDone(false); setStep(next); setKnob({ x: 0, y: 0 }); };
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -284,15 +286,10 @@ export function Tutorial() {
     const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
     p.touch = { x, y }; setKnob({ x: x * 35, y: y * 35 });
   };
-  const finish = (dashMode: "manual" | "auto") => settingsStore.update({ dashMode, dashModeChosen: true, tutorialCompleted: true });
-  const chooseOrFinish = () => {
+  const finish = (dashMode: "manual" | "auto") => { finishStep("practice_3"); settingsStore.update({ dashMode, tutorialCompleted: true }); };
+  const chooseDashMode = () => {
     setCompletionOpen(false);
-    if (settingsStore.get().dashModeChosen) finish(settingsStore.get().dashMode);
-    else changeStep(3);
-  };
-  const skipPractice = () => {
-    if (settingsStore.get().dashModeChosen) finish(settingsStore.get().dashMode);
-    else changeStep(3);
+    changeStep(3);
   };
   const persian = import.meta.env.VITE_STORE === "bazaar" || import.meta.env.VITE_STORE === "myket";
   const practiceMore = persian ? "بیشتر تمرین کن تا دفعهٔ بعد پیروز بشی." : "Practise a bit more and try for a win next time.";
@@ -331,7 +328,7 @@ export function Tutorial() {
         <p aria-live="polite">{skipped ? practiceMore : done ? successMessage : coachMessage || descriptions[step]}</p>
       </div>
     </div>}
-    {completionOpen && <Dialog title={skipped ? (persian ? "ادامهٔ آموزش" : "Continue training") : "Training complete!"} className="tutorial-success" variant="sub" hideClose dismissible={false} onClose={chooseOrFinish} footer={skipped ? <GreenArtButton label="CONTINUE" autoFocus onClick={chooseOrFinish} /> : <button className="art art--great" autoFocus onClick={chooseOrFinish} aria-label="Great! Let's play"><img src={`${import.meta.env.BASE_URL}ui/btn-great.webp`} alt="" draggable={false} /></button>}>
+    {completionOpen && <Dialog title={skipped ? (persian ? "ادامهٔ آموزش" : "Continue training") : "Training complete!"} className="tutorial-success" variant="sub" hideClose dismissible={false} onClose={chooseDashMode} footer={skipped ? <GreenArtButton label="CONTINUE" autoFocus onClick={chooseDashMode} /> : <button className="art art--great" autoFocus onClick={chooseDashMode} aria-label="Great! Let's play"><img src={`${import.meta.env.BASE_URL}ui/btn-great.webp`} alt="" draggable={false} /></button>}>
       <PandaCoach className="tutorial-success__panda" pose="celebrate" />
       <p>{skipped ? practiceMore : "You've mastered the basics! Step into the ring and put your skills to the test against real opponents."}</p>
     </Dialog>}
@@ -343,7 +340,7 @@ export function Tutorial() {
     {step < 3 && <>
       <div className="tutorial__actions" aria-live="polite">
         {done && step < 2 ? <button className="tutorial__art-button tutorial__next" aria-label="Great! Continue" onClick={() => changeStep(step + 1)}><img src={`${import.meta.env.BASE_URL}ui/btn-start-blank.webp`} alt="" draggable={false} /><span>CONTINUE</span></button> : !done && <span>Try it in the ring</span>}
-        {!done && <button className="tutorial__art-button tutorial__skip" aria-label="Skip practice" onClick={skipPractice}><img src={`${import.meta.env.BASE_URL}ui/label-empty.webp`} alt="" draggable={false} /><span>SKIP PRACTICE</span></button>}
+        {!done && <button className="tutorial__art-button tutorial__skip" aria-label="Skip practice" onClick={chooseDashMode}><img src={`${import.meta.env.BASE_URL}ui/label-empty.webp`} alt="" draggable={false} /><span>SKIP PRACTICE</span></button>}
       </div>
       {touch && !done && <div className={`tutorial__stick${step === 0 && knob.x === 0 && knob.y === 0 ? " tutorial__stick--hint" : ""}`} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}hud/joy-base.webp)` }} role="application" aria-label="Practice joystick: drag to move"
         onPointerDown={(e) => { if (stick.current !== null) return; stick.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); moveStick(e); }}

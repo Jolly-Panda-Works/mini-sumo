@@ -202,6 +202,10 @@ export class MiniSumoRoom extends Room<MiniSumoState> {
     const check = this.session.canJoin();
     if (!check.ok) throw new ServerError(4003, check.error);
 
+    const profile = economy && accountId ? economy.profile(accountId) : null;
+    // Joining a room never claims an account name. Unnamed accounts get the seat's default name.
+    const name = accountId ? profile?.name : options.name;
+
     const appearance = economy && accountId ? economy.saveAppearance(accountId, options.appearance) : options.appearance;
     if (this.paid) {
       if (!economy || !accountId) throw new ServerError(4010, "Paid arenas need a player account.");
@@ -212,8 +216,8 @@ export class MiniSumoRoom extends Room<MiniSumoState> {
       }
     }
 
-    const level = economy && accountId ? economy.profile(accountId).level.level : options.level;
-    const result = this.session.addPlayer(client.sessionId, options.name, appearance, level);
+    const level = profile?.level.level ?? options.level;
+    const result = this.session.addPlayer(client.sessionId, name, appearance, level);
     if (!result.ok) {
       if (this.paid && economy && accountId) economy.refundReserved(this.roomId, accountId, "Couldn't join the room: entry refunded");
       throw new ServerError(4003, result.error);
@@ -474,6 +478,7 @@ export class MiniSumoRoom extends Room<MiniSumoState> {
       ps.hairColor = p.appearance.hairColor;
       ps.face = p.appearance.face;
       ps.outfit = p.appearance.outfit;
+      ps.mask = p.appearance.mask;
       ps.avatar = p.appearance.avatar;
       ps.accountId = this.accounts.get(id) || this.botAccounts.get(id) || "";
       ps.level = p.level;

@@ -5294,8 +5294,20 @@ dl.profile__stats {
    lower box (15–85 % × 58.4–92.7 %)
    ====================================================================== */
 
-.overlay--notice {
-  z-index: 80;
+.overlay.overlay--notice {
+  position: fixed;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+.overlay--notice::backdrop {
+  background: transparent;
 }
 
 .notice-popup {
@@ -8651,6 +8663,11 @@ button.code-field {
 
 /* Daily coins: CLAIM / CLAIMED the same size as the COMING SOON buttons on the other packs */
 .pack__btn.pack__btn--claim {
+  width: calc(371px * var(--art-scale));
+  max-width: 100%;
+}
+
+.pack__watch {
   width: calc(371px * var(--art-scale));
   max-width: 100%;
 }

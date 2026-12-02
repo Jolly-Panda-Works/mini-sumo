@@ -1,3 +1,4 @@
+import { track, trackRevenue, withActivityContext } from "../analytics";
 import { BAZAAR_PRODUCTS, packForBazaarProduct, type BazaarPurchaseRequest, type BazaarPurchaseResponse, type CoinPack } from "@mini-sumo/shared";
 import { economyStore, refreshProfile, request } from "./economyClient";
 import { localEconomy } from "./localEconomy";
@@ -33,6 +34,56 @@ export type BuyResult = "bought" | "cancelled";
 const store = import.meta.env.VITE_STORE === "myket" ? "myket" : "bazaar";
 const storeName = store === "myket" ? "Myket" : "Cafe Bazaar";
 const pluginName = store === "myket" ? "Myket" : "Bazaar";
+const REMOVE_ADS = "remove_ads";
+const entitlementKey = `mini-sumo:${store}:remove-ads`;
+
+export function adsRemoved(): boolean {
+  try {
+    return localStorage.getItem(entitlementKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+let adFree = adsRemoved();
+function setAdsRemoved(owned: boolean): boolean {
+  adFree = owned;
+  try {
+    localStorage.setItem(entitlementKey, owned ? "1" : "0");
+  } catch {
+    // The current session still has the store's answer.
+  }
+  return owned;
+}
+
+export async function refreshRemoveAds(): Promise<boolean> {
+  if (!bazaarEnabled()) return false;
+  try {
+    const { purchases } = await (await connect()).purchases();
+    return setAdsRemoved(purchases.some((purchase) => purchase.productId === REMOVE_ADS));
+  } catch {
+    return adFree;
+  }
+}
+
+export function buyRemoveAds(): Promise<BuyResult> {
+  return measurePurchase(REMOVE_ADS, purchaseRemoveAds);
+}
+
+async function purchaseRemoveAds(): Promise<BuyResult> {
+  const plugin = await connect();
+  try {
+    const purchase = await plugin.purchase({ productId: REMOVE_ADS });
+    if (purchase.productId !== REMOVE_ADS) throw new Error("Unexpected product in purchase response.");
+    void reportRevenue(REMOVE_ADS);
+    setAdsRemoved(true);
+    return "bought";
+  } catch (error) {
+    if ((error as { code?: string }).code === "CANCELLED") return "cancelled";
+    if (await refreshRemoveAds()) return "bought";
+    throw error instanceof Error ? error : new Error("The purchase failed.");
+  }
+}
 
 function native(): BazaarNative | null {
   const cap = (window as unknown as { Capacitor?: { isPluginAvailable?(name: string): boolean; Plugins?: Record<string, unknown> } }).Capacitor;
@@ -52,13 +103,15 @@ export async function bazaarPrices(): Promise<Record<string, string>> {
   if (!plugin?.skuDetails) return {};
   try {
     await plugin.connect();
-    const { products } = await plugin.skuDetails({ productIds: Object.values(BAZAAR_PRODUCTS) });
+    const { products } = await plugin.skuDetails({ productIds: [...Object.values(BAZAAR_PRODUCTS), REMOVE_ADS] });
     const prices: Record<string, string> = {};
     for (const [packId, productId] of Object.entries(BAZAAR_PRODUCTS)) {
       const found = products.find((p) => p.productId === productId);
       if (found?.price) prices[packId] = found.price;
     }
-    pricesCache = prices;
+    const removeAds = products.find((product) => product.productId === REMOVE_ADS);
+    if (removeAds?.price) prices[REMOVE_ADS] = removeAds.price;
+    if (Object.keys(prices).length) pricesCache = prices;
     return prices;
   } catch {
     return {};
@@ -116,11 +169,40 @@ async function finish(plugin: BazaarNative, purchase: Purchase): Promise<boolean
   } catch {
     // Credited already; consuming is retried on the next restore (crediting is once per token).
   }
-  if (credited) await refreshProfile();
+  if (credited) { void reportRevenue(purchase.productId); await refreshProfile(); }
   return credited;
 }
 
-export async function buyCoinPack(pack: CoinPack): Promise<BuyResult> {
+async function reportRevenue(productId: string) {
+  const prices = await bazaarPrices();
+  const pack = packForBazaarProduct(productId);
+  const raw = prices[pack?.id ?? productId];
+  if (!raw) return;
+  const price = raw.replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660));
+  const match = price.match(/^\s*(?:IRR\s*)?([\d,٬\s]+)\s*(تومان|ریال|ريال|﷼|IRR|tomans?|rials?)?\s*$/i);
+  if (!match || (!match[2] && !/^\s*IRR/i.test(price))) return;
+  const amount = Number(match[1]!.replace(/[,٬\s]/g, ""));
+  trackRevenue(/تومان|toman/i.test(price) ? amount * 10 : amount);
+}
+
+async function measurePurchase(productId: string, buy: () => Promise<BuyResult>) {
+  track("store_purchase_started", { product_id: productId });
+  try {
+    const result = await withActivityContext("store", buy);
+    track("store_purchase_finished", { product_id: productId, outcome: result === "bought" ? "success" : "cancelled" });
+    return result;
+  } catch (error) {
+    track("store_purchase_finished", { product_id: productId, outcome: "failed", reason: "store_or_verification" });
+    throw error;
+  }
+}
+
+export function buyCoinPack(pack: CoinPack): Promise<BuyResult> {
+  return measurePurchase(BAZAAR_PRODUCTS[pack.id] ?? pack.id, () => purchaseCoinPack(pack));
+}
+
+async function purchaseCoinPack(pack: CoinPack): Promise<BuyResult> {
   const productId = BAZAAR_PRODUCTS[pack.id];
   if (!productId) throw new Error(`This pack isn't sold in ${storeName}.`);
   const plugin = await connect();
@@ -142,6 +224,7 @@ export async function restoreBazaarPurchases(): Promise<number> {
   try {
     const plugin = await connect();
     const { purchases } = await plugin.purchases();
+    setAdsRemoved(purchases.some((purchase) => purchase.productId === REMOVE_ADS));
     let coins = 0;
     for (const purchase of purchases) {
       try {

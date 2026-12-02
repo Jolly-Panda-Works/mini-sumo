@@ -1,4 +1,4 @@
-import { AVATARS, FACES, HAIR_COLORS, HAIR_STYLES, OUTFITS, type Appearance } from "./appearance.js";
+import { AVATARS, FACES, HAIR_COLORS, HAIR_STYLES, MASKS, OUTFITS, type Appearance } from "./appearance.js";
 
 /**
  * Client-facing economy contract. Authoritative prices, fees and rewards live on the server
@@ -21,6 +21,7 @@ const OPTIONS: Record<CosmeticCategory, readonly { label: string; id?: string }[
   hairColor: HAIR_COLORS,
   face: FACES,
   outfit: OUTFITS,
+  mask: MASKS,
   avatar: AVATARS,
 };
 
@@ -71,6 +72,7 @@ export const STARTER_ITEMS: readonly string[] = [
   "outfit.classic",
   "outfit.striped",
   "outfit.polka",
+  "mask.none",
   "avatar.0",
   "avatar.1",
   "avatar.2",
@@ -122,6 +124,16 @@ export const COSMETIC_PRICES: Readonly<Record<string, number>> = Object.freeze({
   "outfit.dragon": 1200,
   "outfit.kesho": 2200,
   "outfit.golden": 3000,
+  "mask.monkey": 600,
+  "mask.dwarfbear": 700,
+  "mask.bear": 800,
+  "mask.panda": 1000,
+  "mask.redpanda": 1100,
+  "mask.leopard": 1200,
+  "mask.tiger": 1200,
+  "mask.elephant": 1400,
+  "mask.rhino": 1400,
+  "mask.lion": 1600,
 });
 
 /**
@@ -164,7 +176,7 @@ export function cosmeticPrice(itemId: string): number {
 /** Replaces any option the player doesn't own with the default (index 0). */
 export function restrictToOwned(appearance: Appearance, owned: ReadonlySet<string>): Appearance {
   const keep = (category: CosmeticCategory) => (owned.has(cosmeticItemId(category, appearance[category])) ? appearance[category] : 0);
-  return { hair: keep("hair"), hairColor: keep("hairColor"), face: keep("face"), outfit: keep("outfit"), avatar: keep("avatar") };
+  return { hair: keep("hair"), hairColor: keep("hairColor"), face: keep("face"), outfit: keep("outfit"), mask: keep("mask"), avatar: keep("avatar") };
 }
 
 // ---------------------------------------------------------------- API shapes
@@ -174,6 +186,8 @@ export interface EconomyFlags {
   shop: boolean;
   premiumCurrency: boolean;
   realMoneyPurchases: boolean;
+  /** Rewarded ads pay coins on this server (a client's word until the ad network can confirm). */
+  adRewards?: boolean;
 }
 
 export type DrawPolicy = "refund";
@@ -216,6 +230,8 @@ export interface CatalogResponse {
   items: ShopItemInfo[];
   /** Stores whose purchases this server can verify (and credit) right now. */
   stores?: { bazaar: boolean; myket?: boolean };
+  /** This server pays rewarded ads. */
+  adRewards?: boolean;
   /** Progress can be saved with an email (and restored on another device). */
   emailRecovery?: boolean;
   /** Sign in with Cafe Bazaar on the web (the server has its OAuth keys). */
@@ -280,6 +296,9 @@ export interface ProfileResponse {
     firstMatchBonusAvailable: boolean;
     /** The free daily coins (coin shop) can be claimed today. */
     giftAvailable: boolean;
+    /** Rewarded ads left today, and when the next one can be watched (ISO time; "" = now). */
+    adRewardsLeft?: number;
+    nextAdAt?: string;
   };
 }
 
@@ -288,6 +307,7 @@ export interface ProfileResponse {
  * the newer side wins. XP and play stats: the higher value wins (progress is never lost).
  */
 export interface ProfileSyncRequest {
+  usernamePolicy?: import("./username.js").UsernamePolicy;
   name: string;
   appearance: Appearance;
   xp: number;
@@ -367,11 +387,14 @@ export type LedgerCategory =
   | "daily_bonus"
   | "cosmetic_purchase"
   | "daily_gift"
+  | "ad_reward"
   | "level_up"
   | "coin_purchase"
   | "adjustment";
 
 export interface LedgerEntry {
+  /** Recorded by newer servers when the transaction commits. */
+  balanceAfter?: number;
   id: string;
   currency: Currency;
   amount: number;
@@ -407,6 +430,49 @@ export interface EconomyResultMessage {
 
 // ---------------------------------------------------------------- rules shared by the
 // local (offline) economy and the server. Balancing values live here, in one place.
+
+/**
+ * In-app ads. The rules both sides enforce, and how often the client may interrupt a player.
+ * One rewarded ad pays one Rookie entry, so ads never compete with the coin packs.
+ */
+export const AD_RULES = {
+  /** Coins for watching a rewarded ad to the end. */
+  rewardedCoins: 50,
+  /** Rewarded ads paid per (UTC) day. */
+  rewardedDailyLimit: 5,
+  /** Wait between two rewarded ads. */
+  rewardedCooldownMs: 5 * 60_000,
+  /** No interstitial before a new player has finished this many bouts. */
+  interstitialGraceBouts: 4,
+  /** At most one interstitial every this many bouts... */
+  interstitialEveryBouts: 4,
+  /** Minimum time between interstitials. */
+  interstitialMinGapMs: 0,
+  /** The "Ad break" notice before an interstitial, so nobody taps the ad by accident. */
+  interstitialNoticeMs: 1_500,
+} as const;
+
+/** Whether the next break between bouts may show an interstitial. */
+export function interstitialDue(input: { totalBouts: number; boutsSinceAd: number; msSinceAd: number; payer: boolean }): boolean {
+  if (input.payer) return false;
+  if (input.totalBouts < AD_RULES.interstitialGraceBouts) return false;
+  return input.boutsSinceAd >= AD_RULES.interstitialEveryBouts && input.msSinceAd >= AD_RULES.interstitialMinGapMs;
+}
+
+/** POST /api/ads/reward */
+export interface AdRewardRequest {
+  /** One id per watched ad, so a retry can't pay twice. */
+  adId: string;
+}
+
+export interface AdRewardResponse {
+  /** false when this ad was already paid. */
+  credited: boolean;
+  coins: number;
+  balance: number;
+  /** Rewarded ads left today. */
+  left: number;
+}
 
 /** Coins a new player starts with: enough for a first Rookie bout. */
 export const STARTING_COINS = 200;
