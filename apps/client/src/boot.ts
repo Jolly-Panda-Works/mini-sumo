@@ -1,3 +1,4 @@
+import { readRiveSample, sampleRiveTrack, type RiveSample } from "./game/riveMotion";
 /**
  * Boot screen (markup and styles inline in index.html). The bar shows real progress:
  * once the JavaScript runs it starts at 30%, then fills as the tasks below finish.
@@ -15,6 +16,7 @@ const tasks = new Map<string, { weight: number; done: boolean }>();
 let shown = 1;
 let finished = false;
 let frame = 0;
+let loadingMotion: RiveSample[] = [];
 
 /** Real progress of the loading tasks (30–100). */
 function target(): number {
@@ -36,12 +38,19 @@ function render(): void {
   shown += (goal - shown) * 0.2;
   if (Math.abs(goal - shown) < 0.3) shown = goal;
   const value = Math.max(1, Math.min(100, Math.round(shown)));
+  const progress = readRiveSample(loadingMotion, value / 100)?.x ?? value;
+  const stride = readRiveSample(loadingMotion, (performance.now() % 920) / 920)?.y;
+  const sheet = root.querySelector<HTMLElement>(".boot__run");
+  if (sheet && stride !== undefined) {
+    sheet.style.animation = "none";
+    sheet.style.transform = `translateX(${-Math.min(21, Math.floor(stride)) * 100 / 22}%)`;
+  }
   const fill = root.querySelector<HTMLElement>(".boot__fill");
   const runner = root.querySelector<HTMLElement>(".boot__runner");
   const pct = root.querySelector<HTMLElement>(".boot__pct");
   // Progress bar: the fill covers exactly `value` percent of the track.
-  if (fill) fill.style.clipPath = `inset(0 ${100 - value}% 0 0)`;
-  if (runner) runner.style.left = `${value}%`;
+  if (fill) fill.style.clipPath = `inset(0 ${100 - progress}% 0 0)`;
+  if (runner) runner.style.left = `${progress}%`;
   if (pct) pct.textContent = `${value}%`;
   root.setAttribute("aria-valuenow", String(value));
 
@@ -86,6 +95,9 @@ export function preloadImage(url: string): Promise<void> {
 }
 
 export function startBoot(): void {
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    void sampleRiveTrack("Loading Motion", "Loading", 1, 100).then((track) => { loadingMotion = track; }).catch(() => {});
+  }
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(render);
   window.setTimeout(() => {

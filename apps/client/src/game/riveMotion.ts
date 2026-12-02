@@ -113,3 +113,37 @@ export function animateRiveElement(element: HTMLElement, motion: "panel" | "noti
   });
   return () => { stop(); reset(); };
 }
+
+export interface RiveSample { x: number; y: number; scale: number }
+
+const sampleTracks = new Map<string, Promise<RiveSample[]>>();
+
+export function sampleRiveTrack(artboardName: string, nodeName: string, duration: number, steps: number): Promise<RiveSample[]> {
+  const key = `${artboardName}/${nodeName}`;
+  let track = sampleTracks.get(key);
+  if (!track) {
+    track = loadAnimations().then(({ file, runtime }) => {
+      const board = file.artboardByName(artboardName);
+      try {
+        const animation = board.animationByIndex(0);
+        const node = board.node(nodeName);
+        if (!animation || !node) throw new Error(`Missing Rive track: ${key}`);
+        const clip = new runtime.LinearAnimationInstance(animation, board);
+        try {
+          return Array.from({ length: steps + 1 }, (_, step) => {
+            clip.time = duration * step / steps;
+            clip.apply(1);
+            board.advance(0);
+            return { x: node.x, y: node.y, scale: node.scaleX };
+          });
+        } finally { clip.delete(); }
+      } finally { board.delete(); }
+    });
+    sampleTracks.set(key, track);
+  }
+  return track;
+}
+
+export function readRiveSample(track: readonly RiveSample[], progress: number): RiveSample | undefined {
+  return track[Math.round(Math.max(0, Math.min(1, progress)) * (track.length - 1))];
+}

@@ -46,7 +46,7 @@ export function MatchFx() {
     <>
       {flash > 0 && <div key={flash} className="screen-flash" aria-hidden="true" onAnimationEnd={() => setFlash(0)} />}
       {banner && (
-        <div className="match-banner" aria-live="assertive">
+        <div key={banner.id} className="match-banner" data-rive-cue={banner.tone} aria-live="assertive">
           {flashId && <canvas key={flashId} ref={pulse} width={200} height={150} aria-hidden="true"
             style={{ position: "absolute", width: "min(45vw, 270px)", pointerEvents: "none" }} />}
           {!persian && announcement ? (

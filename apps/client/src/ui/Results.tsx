@@ -61,10 +61,10 @@ export function Results() {
   return (
     <div className="overlay">
       <section className="results-board" style={standings.length === 2 || standings.length === 3 ? { backgroundImage: `url(${BASE}ui/results-board-${standings.length}.webp)` } : undefined} aria-label="Round results" aria-live="polite">
-        <h2 className="results-board__title">{headline}</h2>
+        <h2 data-rive-cue={game.winnerId || "draw"} className="results-board__title">{headline}</h2>
 
         {standings.map((p, i) => (
-          <div key={p.id} className={`results-board__row${p.isYou ? " results-board__row--you" : ""}`} style={{ top: `${ROWS[i]}%` }}>
+          <div key={p.id} data-rive-cue={`results-${i}`} className={`results-board__row${p.isYou ? " results-board__row--you" : ""}`} style={{ top: `${ROWS[i]}%` }}>
             <img className="results-board__avatar" src={avatarSrc(p.appearance.avatar)} alt="" width={160} height={160} />
             <span className="results-board__name">{p.isYou ? `${p.name} (you)` : p.name}</span>
             {!p.isYou && p.accountId && <AddFriend accountId={p.accountId} name={p.name} />}
@@ -76,10 +76,10 @@ export function Results() {
 
         <div className="results-board__rewards">
           <div className="reward-frame reward-frame--coin" aria-label={won > 0 ? `You won ${won} Sumo Coins` : "No coins this time"}>
-            <span className="reward-frame__value">{won > 0 ? `+${won.toLocaleString("en-US")}` : lost > 0 ? `-${lost.toLocaleString("en-US")}` : "0"}</span>
+            <span data-rive-cue={String(won || lost)} className="reward-frame__value">{won > 0 ? `+${won.toLocaleString("en-US")}` : lost > 0 ? `-${lost.toLocaleString("en-US")}` : "0"}</span>
           </div>
           {(result?.xp ?? 0) > 0 && <div className="reward-frame reward-frame--xp" aria-label={`${result?.xp} XP`}>
-            <span className="reward-frame__value">+{result?.xp}</span>
+            <span data-rive-cue={String(result?.xp)} className="reward-frame__value">+{result?.xp}</span>
           </div>}
         </div>
 

@@ -42,6 +42,7 @@ export function ArenaRow({ variant = "row" }: { variant?: "row" | "carousel" }) 
     let frame = 0;
     let centres: number[] = [];
     let widths: number[] = [];
+    let focused = -1;
     const cards = () => Array.from(row.children) as HTMLElement[];
     const measure = () => {
       const list = cards();
@@ -51,10 +52,22 @@ export function ArenaRow({ variant = "row" }: { variant?: "row" | "carousel" }) 
     const update = () => {
       frame = 0;
       const middle = row.scrollLeft + row.clientWidth / 2;
-      cards().forEach((card, i) => {
+      const list = cards();
+      let nearest = -1;
+      let minDistance = Infinity;
+      list.forEach((card, i) => {
+        const distance = Math.abs((centres[i] ?? 0) - middle);
+        if (distance < minDistance) { nearest = i; minDistance = distance; }
         const away = Math.min(1, Math.abs((centres[i] ?? 0) - middle) / (widths[i] ?? 1));
         card.style.transform = `scale(${(1 - 0.15 * away).toFixed(3)})`;
       });
+      if (nearest !== focused) {
+        const previous = list[focused];
+        const current = list[nearest];
+        if (previous) delete previous.dataset.riveCue;
+        if (current) current.dataset.riveCue = "arena";
+        focused = nearest;
+      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -188,6 +201,7 @@ export function ArenaRow({ variant = "row" }: { variant?: "row" | "carousel" }) 
           return (
             <li
               key={arena.id}
+              data-rive-unlocked={!soon && !locked ? "" : undefined}
               className={`arena-tile${available ? "" : " arena-tile--off"}`}
               style={{ ["--accent" as string]: theme.accent, ["--tile-ink" as string]: theme.ink, ["--tile-sky" as string]: theme.sky }}
             >

@@ -56,7 +56,7 @@ export function HUD({ touch }: { touch: boolean }) {
       {!touch && you?.alive !== false && (
         <div className="hud__bottom">
           {!automatic && (
-            <div className={`kb-dash${dashReady ? " kb-dash--ready" : ""}`} role="status" aria-label={dashReady ? "Press Space to dash" : "Dash recharging"}>
+            <div className={`kb-dash${dashReady ? " kb-dash--ready" : ""}`} data-rive-cue={dashReady ? "dash-ready" : undefined} role="status" aria-label={dashReady ? "Press Space to dash" : "Dash recharging"}>
               <img className="kb-dash__icon" src={`${BASE}hud/dash.webp`} alt="" width={256} height={256} draggable={false} />
               <span className="kb-dash__bar">
                 <span className="kb-dash__fill" style={{ transform: `scaleX(${dashProgress})` }} />
@@ -110,7 +110,7 @@ function PowerUpBadge({ kind, ms }: { kind: PowerUpKind; ms: number }) {
   const left = Math.max(0, Math.min(1, ms / POWER_UP_MS));
   return (
     <div className={`pu-frame${ms < 2000 ? " pu-frame--ending" : ""}`} role="status" style={{ ["--pu" as string]: info.color, ["--left" as string]: String(left) }}>
-      <img className="pu-frame__emblem" src={`${import.meta.env.BASE_URL}powerups/${kind}-coin.webp`} alt="" width={210} height={210} />
+      <img data-rive-cue={kind} className="pu-frame__emblem" src={`${import.meta.env.BASE_URL}powerups/${kind}-coin.webp`} alt="" width={210} height={210} />
       <span className="pu-frame__name">{info.name}</span>
       <span className="pu-frame__time">
         <span className="pu-frame__seconds">{Math.ceil(ms / 1000)}</span>

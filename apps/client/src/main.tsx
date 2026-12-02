@@ -10,6 +10,7 @@ import "./styles.css";
 import "./tutorial.css";
 import "./story.css";
 import { bootTrack, preloadImage, startBoot } from "./boot";
+import { startRiveCues } from "./ui/riveCues";
 import { startScrollFade } from "./ui/scrollFade";
 import { roomManager } from "./network/RoomManager";
 import { music } from "./audio/Music";
@@ -104,6 +105,7 @@ for (const name of ["dash", "joy-base", "joy-knob"]) {
 }
 
 startScrollFade();
+startRiveCues();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");

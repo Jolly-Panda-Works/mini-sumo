@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace, Shape, type Group } from "three";
-import { playRive } from "../game/riveMotion";
+import { playRive, readRiveSample, sampleRiveTrack, type RiveSample } from "../game/riveMotion";
 import { lerpAngle } from "@mini-sumo/shared";
 import { createBody, DEFAULT_CONFIG, tryDash, type SimBody } from "@mini-sumo/sim";
 import { settingsStore, touchControlsEnabled } from "../settings";
@@ -94,10 +94,13 @@ function Wrestler({ body, color, p }: { body: SimBody; color: string; p: Practic
 
 function MovementGuide({ p }: { p: Practice }) {
   const arrow = useRef<Group>(null);
+  const target = useRef<Group>(null);
+  const targetMotion = useRef<RiveSample[]>([]);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [texture, setTexture] = useState<CanvasTexture | null>(null);
 
   useEffect(() => {
+    if (!reduceMotion) void sampleRiveTrack("Interface Cue", "Cue", 0.4, 24).then((track) => { targetMotion.current = track; }).catch(() => {});
     const canvas = document.createElement("canvas");
     canvas.width = 174;
     canvas.height = 84;
@@ -120,6 +123,8 @@ function MovementGuide({ p }: { p: Practice }) {
   }, [reduceMotion]);
 
   useFrame(({ clock }) => {
+    const targetCue = !p.done && !reduceMotion ? readRiveSample(targetMotion.current, (clock.elapsedTime % 1.65) / 0.4) : undefined;
+    target.current?.scale.setScalar(targetCue?.scale ?? 1);
     const guide = arrow.current;
     if (!guide) return;
     const dx = MOVE_TARGET.x - p.me.x;
@@ -140,7 +145,7 @@ function MovementGuide({ p }: { p: Practice }) {
   });
 
   return <>
-    <group position={[MOVE_TARGET.x, 0.06, MOVE_TARGET.z]} rotation-x={-Math.PI / 2}>
+    <group ref={target} position={[MOVE_TARGET.x, 0.06, MOVE_TARGET.z]} rotation-x={-Math.PI / 2}>
       <mesh>
         <circleGeometry args={[MOVE_TARGET.radius, 36]} />
         <meshBasicMaterial color="#b4e5ff" />

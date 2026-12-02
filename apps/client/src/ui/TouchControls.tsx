@@ -131,6 +131,7 @@ function DashButton({ cooldown, total }: { cooldown: number; total: number }) {
 
   return (
     <button
+      data-rive-cue={ready ? "dash-ready" : undefined}
       className={`dash-btn dash-btn--art${ready ? " dash-btn--ready" : ""}`}
       style={{ ["--cool" as string]: `${progress * 360}deg` }}
       onPointerDown={(e) => {
