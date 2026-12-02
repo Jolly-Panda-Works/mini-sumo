@@ -15,7 +15,8 @@ import { dustBus, hitStop, lastDashAt, lastHitAt, lastHit, slowMo, timeScale } f
 import { practiceDash, practiceImpact, practiceSuccess } from "../game/practiceEffects";
 import { useStore } from "../store";
 import { useMediaQuery } from "../useMediaQuery";
-import { stepPracticeBodies } from "../game/practicePhysics";
+import { PRACTICE_PATROL_RADIUS, steerPracticeOpponent, stepPracticeBodies } from "../game/practicePhysics";
+import { GreenArtButton } from "./ArtButtons";
 import { Dialog } from "./Dialog";
 import { PandaCoach } from "./PandaCoach";
 import { DashModeChoice } from "./DashModeChoice";
@@ -36,11 +37,12 @@ const guideArrow = new Shape()
 
 interface Practice {
   me: SimBody; opponent: SimBody; keys: Set<string>; touch: { x: number; y: number };
-  time: number; moved: number; aimedDash: boolean; hitTarget: boolean; step: number; done: boolean;
+  time: number; moved: number; aimedDash: boolean; hitTarget: boolean; step: number; done: boolean; falls: number;
 }
 function reset(p: Practice, step: number) {
-  p.me = createBody("tutorial-you", step === 2 ? 1.5 : -1.5, 0, 0);
-  p.opponent = createBody("tutorial-coach", step === 2 ? 4.5 : 1.5, 0, Math.PI);
+  Object.assign(p.me, createBody("tutorial-you", step === 2 ? 1.5 : -1.5, 0, 0));
+  Object.assign(p.opponent, createBody("tutorial-coach", step === 2 ? PRACTICE_PATROL_RADIUS : 1.5, 0, Math.PI));
+  if (p.step !== step) p.falls = 0;
   p.moved = 0; p.aimedDash = false; p.hitTarget = false; p.keys.clear(); p.touch = { x: 0, y: 0 }; p.done = false; p.step = step;
   for (const id of [p.me.id, p.opponent.id]) { lastDashAt.delete(id); lastHitAt.delete(id); lastHit.delete(id); }
 }
@@ -189,7 +191,7 @@ function MovementGuide({ p }: { p: Practice }) {
   </>;
 }
 
-function PracticeScene({ p, complete, feedback }: { p: Practice; complete: () => void; feedback: (text: string) => void }) {
+function PracticeScene({ p, complete, fall, feedback }: { p: Practice; complete: () => void; fall: (skipped: boolean) => void; feedback: (text: string) => void }) {
   const lastImpact = useRef(-Infinity);
   const lastTrail = useRef(0);
   useFrame((_, delta) => {
@@ -198,6 +200,7 @@ function PracticeScene({ p, complete, feedback }: { p: Practice; complete: () =>
     const dt = Math.min(delta, 1 / 30) * timeScale();
     const v = vector(p);
     p.me.inputX = p.done ? 0 : v.x; p.me.inputY = p.done ? 0 : v.y;
+    if (p.step === 2) steerPracticeOpponent(p.opponent, p.done || performance.now() - lastImpact.current < 420);
     const beforeX = p.me.x, beforeY = p.me.y;
     p.time = stepPracticeBodies(p.me, p.step > 0 ? p.opponent : null, dt, p.time, DEFAULT_CONFIG, (hit) => {
       if (p.aimedDash && p.time < p.me.dashEndsAt + 100 && hit.strength > 2) p.hitTarget = true;
@@ -212,16 +215,23 @@ function PracticeScene({ p, complete, feedback }: { p: Practice; complete: () =>
       dustBus.emit({ x: p.me.x, y: p.me.y, count: 3, speed: 0.8 });
     }
     const goal = p.step === 0 ? Math.hypot(p.me.x - MOVE_TARGET.x, p.me.y - MOVE_TARGET.z) < MOVE_TARGET.radius : p.step === 1 ? p.hitTarget : Math.hypot(p.opponent.x, p.opponent.y) > DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance;
+    if (!p.done && Math.hypot(p.me.x, p.me.y) > DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance) {
+      if (p.step === 2) {
+        p.falls += 1;
+        const skipped = p.falls >= 2;
+        if (skipped) p.done = true;
+        else reset(p, p.step);
+        fall(skipped);
+      } else {
+        reset(p, p.step);
+        feedback("Stay inside the straw rope! No penalty here — try again.");
+      }
+      return;
+    }
     if (!p.done && goal) {
       p.done = true;
       practiceSuccess(p.step === 2 ? p.opponent.x : p.me.x, p.step === 2 ? p.opponent.y : p.me.y, p.step === 2);
       complete();
-    }
-    if (!p.done && Math.hypot(p.me.x, p.me.y) > DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance) {
-      Object.assign(p.me, createBody("tutorial-you", p.step === 2 ? 1.5 : -1.5, 0));
-      Object.assign(p.opponent, createBody("tutorial-coach", p.step === 2 ? 4.5 : 1.5, 0, Math.PI));
-      p.hitTarget = false; p.aimedDash = false;
-      feedback("Stay inside the straw rope! No penalty here — try again.");
     }
   });
   return <>
@@ -238,9 +248,10 @@ export function Tutorial() {
   const [done, setDone] = useState(false);
   const [coachMessage, setCoachMessage] = useState("");
   const [completionOpen, setCompletionOpen] = useState(false);
+  const [skipped, setSkipped] = useState(false);
   const settings = useStore(settingsStore);
   const touch = touchControlsEnabled(settings.touchControls);
-  const p = useMemo<Practice>(() => ({ me: createBody("tutorial-you", -1.5, 0), opponent: createBody("tutorial-coach", 1.5, 0, Math.PI), keys: new Set(), touch: { x: 0, y: 0 }, time: 0, moved: 0, aimedDash: false, hitTarget: false, step: 0, done: false }), []);
+  const p = useMemo<Practice>(() => ({ me: createBody("tutorial-you", -1.5, 0), opponent: createBody("tutorial-coach", 1.5, 0, Math.PI), keys: new Set(), touch: { x: 0, y: 0 }, time: 0, moved: 0, aimedDash: false, hitTarget: false, step: 0, done: false, falls: 0 }), []);
   const stick = useRef<number | null>(null);
   const dashPointer = useRef<number | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -251,15 +262,15 @@ export function Tutorial() {
   }, [p]);
   useEffect(() => {
     if (!done || step !== 2) return;
-    const timer = window.setTimeout(() => setCompletionOpen(true), 1800);
+    const timer = window.setTimeout(() => setCompletionOpen(true), skipped ? 850 : 1800);
     return () => window.clearTimeout(timer);
-  }, [done, step]);
+  }, [done, step, skipped]);
   const begin = () => requestPracticeDash(p);
   const changeStep = (next: number) => { reset(p, next); setCoachMessage(""); setDone(false); setStep(next); setKnob({ x: 0, y: 0 }); };
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      if (e.code in KEYS) { e.preventDefault(); p.keys.add(e.code); }
+      if (e.code in KEYS) { e.preventDefault(); if (!e.repeat) p.keys.add(e.code); }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) begin(); }
     };
     const up = (e: KeyboardEvent) => { p.keys.delete(e.code); };
@@ -284,6 +295,18 @@ export function Tutorial() {
     else changeStep(3);
   };
   const persian = import.meta.env.VITE_STORE === "bazaar" || import.meta.env.VITE_STORE === "myket";
+  const practiceMore = persian ? "بیشتر تمرین کن تا دفعهٔ بعد پیروز بشی." : "Practise a bit more and try for a win next time.";
+  const onRingOut = (skip: boolean) => {
+    stick.current = null;
+    dashPointer.current = null;
+    setKnob({ x: 0, y: 0 });
+    if (skip) {
+      setSkipped(true);
+      setDone(true);
+    } else {
+      setCoachMessage(persian ? "یه فرصت دیگه داری. دوباره امتحان کن!" : "You have one more try!");
+    }
+  };
   const titles = [persian ? "به دایرهٔ آبی برو" : "Reach the blue circle", "Land your first dash", "Push them out!", "Choose your dash style"];
   const descriptions = [persian
     ? touch ? "با دستهٔ حرکت، فلش رو تا دایرهٔ آبی دنبال کن." : "با کلیدهای جهت، فلش رو تا دایرهٔ آبی دنبال کن."
@@ -294,7 +317,7 @@ export function Tutorial() {
     {step < 3 && <div className="tutorial__arena">
       <Canvas camera={{ fov: 48, position: [0, 16, 15] }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)} dpr={touch ? 1 : [1, 1.5]} gl={{ antialias: !touch }}>
         <color attach="background" args={["#90cce9"]} /><hemisphereLight args={["#fff5df", "#6d4c2f", 2]} /><directionalLight position={[4, 10, 5]} intensity={2} />
-        <PracticeScene key={step} p={p} complete={() => setDone(true)} feedback={setCoachMessage} />
+        <PracticeScene key={step} p={p} complete={() => setDone(true)} fall={onRingOut} feedback={setCoachMessage} />
         <CameraRig orbit={false} />
       </Canvas>
     </div>}
@@ -305,12 +328,12 @@ export function Tutorial() {
           ? `مربی پاندا · مرحلهٔ ${(step + 1).toLocaleString("fa-IR")} از ۳`
           : `PANDA COACH · ${step + 1} / 3`}</span>
         <h2>{titles[step]}</h2>
-        <p aria-live="polite">{done ? successMessage : coachMessage || descriptions[step]}</p>
+        <p aria-live="polite">{skipped ? practiceMore : done ? successMessage : coachMessage || descriptions[step]}</p>
       </div>
     </div>}
-    {completionOpen && <Dialog title="Training complete!" className="tutorial-success" variant="sub" hideClose dismissible={false} onClose={chooseOrFinish} footer={<button className="art art--great" autoFocus onClick={chooseOrFinish} aria-label="Great! Let's play"><img src={`${import.meta.env.BASE_URL}ui/btn-great.webp`} alt="" draggable={false} /></button>}>
+    {completionOpen && <Dialog title={skipped ? (persian ? "ادامهٔ آموزش" : "Continue training") : "Training complete!"} className="tutorial-success" variant="sub" hideClose dismissible={false} onClose={chooseOrFinish} footer={skipped ? <GreenArtButton label="CONTINUE" autoFocus onClick={chooseOrFinish} /> : <button className="art art--great" autoFocus onClick={chooseOrFinish} aria-label="Great! Let's play"><img src={`${import.meta.env.BASE_URL}ui/btn-great.webp`} alt="" draggable={false} /></button>}>
       <PandaCoach className="tutorial-success__panda" pose="celebrate" />
-      <p>You've mastered the basics! Step into the ring and put your skills to the test against real opponents.</p>
+      <p>{skipped ? practiceMore : "You've mastered the basics! Step into the ring and put your skills to the test against real opponents."}</p>
     </Dialog>}
     {step === 3 && <Dialog title="Choose your dash" className="tutorial-dash-choice" variant="sub" hideClose dismissible={false} onClose={() => undefined} footer={<DashModeChoice value={settings.dashMode} onChange={finish} />}>
       <PandaCoach className="tutorial-success__panda" pose="present" />
