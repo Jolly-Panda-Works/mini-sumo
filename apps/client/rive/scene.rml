@@ -6,8 +6,8 @@
                 <StraightVertex x="17" y="0"/><StraightVertex x="-2" y="19"/>
                 <StraightVertex x="-14" y="19"/><StraightVertex x="4" y="0"/>
             </PointsPath>
-            <Fill><SolidColor colorValue="FF103523"/></Fill>
-            <Stroke thickness="3"><SolidColor colorValue="FF6DF8A5"/></Stroke>
+            <Fill><SolidColor colorValue="FF0A4780"/></Fill>
+            <Stroke thickness="3"><SolidColor colorValue="FF5BC4FF"/></Stroke>
         </Shape>
         <Shape name="Chevron 2" id="0:11" x="83" y="42" opacity="0.35">
             <PointsPath name="Chevron outline" isClosed="true" isClockwise="true">
@@ -15,8 +15,8 @@
                 <StraightVertex x="17" y="0"/><StraightVertex x="-2" y="19"/>
                 <StraightVertex x="-14" y="19"/><StraightVertex x="4" y="0"/>
             </PointsPath>
-            <Fill><SolidColor colorValue="FF103523"/></Fill>
-            <Stroke thickness="3"><SolidColor colorValue="FF6DF8A5"/></Stroke>
+            <Fill><SolidColor colorValue="FF0A4780"/></Fill>
+            <Stroke thickness="3"><SolidColor colorValue="FF5BC4FF"/></Stroke>
         </Shape>
         <Shape name="Chevron 3" id="0:12" x="122" y="42" opacity="0.35">
             <PointsPath name="Chevron outline" isClosed="true" isClockwise="true">
@@ -24,8 +24,8 @@
                 <StraightVertex x="17" y="0"/><StraightVertex x="-2" y="19"/>
                 <StraightVertex x="-14" y="19"/><StraightVertex x="4" y="0"/>
             </PointsPath>
-            <Fill><SolidColor colorValue="FF103523"/></Fill>
-            <Stroke thickness="3"><SolidColor colorValue="FF6DF8A5"/></Stroke>
+            <Fill><SolidColor colorValue="FF0A4780"/></Fill>
+            <Stroke thickness="3"><SolidColor colorValue="FF5BC4FF"/></Stroke>
         </Shape>
         <StateMachine name="Preview" id="0:1">
             <StateMachineLayer name="Motion">

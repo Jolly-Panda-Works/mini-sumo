@@ -125,17 +125,18 @@ function MovementGuide({ p }: { p: Practice }) {
     const dx = MOVE_TARGET.x - p.me.x;
     const dz = MOVE_TARGET.z - p.me.y;
     const distance = Math.hypot(dx, dz);
-    guide.visible = !p.done && distance >= MOVE_TARGET.radius;
+    const start = 1.10; // Beyond the player ring, whose outer radius is 1.02.
+    const end = distance - MOVE_TARGET.radius - 0.06;
+    const gap = end - start;
+    guide.visible = !p.done && gap > 0.12;
     if (!guide.visible) return;
 
     const phase = (clock.elapsedTime % 1.25) / 1.25;
-    const start = Math.min(0.9, distance * 0.35);
-    const end = distance - Math.min(1, distance * 0.4);
-    const t = (start + (end - start) * (texture || reduceMotion ? 0.5 : phase)) / distance;
+    const t = (start + gap * 0.5) / distance;
     guide.position.set(p.me.x + dx * t, 0.075, p.me.y + dz * t);
     guide.rotation.y = -Math.atan2(dz, dx);
     const pulse = texture || reduceMotion ? 1 : 0.55 + 0.45 * Math.sin(Math.PI * phase);
-    guide.scale.setScalar(Math.min(1, distance / 1.8) * pulse);
+    guide.scale.setScalar(Math.min(1, gap / 1.35) * pulse);
   });
 
   return <>
