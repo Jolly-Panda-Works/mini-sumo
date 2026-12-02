@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { animateRiveElement } from "../game/riveMotion";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { popupLayer, useStackLevel } from "./Dialog";
 import { BuyButton } from "./ArtButtons";
@@ -37,6 +38,8 @@ export function NoticePopup() {
 
 function NoticeView({ notice }: { notice: Notice }) {
   const zIndex = useStackLevel();
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { if (panel.current) return animateRiveElement(panel.current, "notice"); }, []);
   useEffect(() => {
     audio.sample(notice.kind === "message" ? "menu-open" : "reject");
     const onKey = (e: KeyboardEvent) => {
@@ -53,6 +56,7 @@ function NoticeView({ notice }: { notice: Notice }) {
   return (
     <div className="overlay overlay--notice" style={{ zIndex }}>
       <section
+        ref={panel}
         className={`notice-popup notice-popup--${notice.kind}`}
         style={{ backgroundImage: `url("${BASE}ui/popup-${notice.kind}.webp")` }}
         role={notice.kind === "message" ? "dialog" : "alertdialog"}

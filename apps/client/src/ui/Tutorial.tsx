@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Shape, type Group } from "three";
+import { CanvasTexture, SRGBColorSpace, Shape, type Group } from "three";
+import { playRive } from "../game/riveMotion";
 import { lerpAngle } from "@mini-sumo/shared";
 import { createBody, DEFAULT_CONFIG, tryDash, type SimBody } from "@mini-sumo/sim";
 import { settingsStore, touchControlsEnabled } from "../settings";
@@ -94,6 +95,29 @@ function Wrestler({ body, color, p }: { body: SimBody; color: string; p: Practic
 function MovementGuide({ p }: { p: Practice }) {
   const arrow = useRef<Group>(null);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [texture, setTexture] = useState<CanvasTexture | null>(null);
+
+  useEffect(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 174;
+    canvas.height = 84;
+    const guideTexture = new CanvasTexture(canvas);
+    guideTexture.colorSpace = SRGBColorSpace;
+    let ready = false;
+    const stop = playRive("Tutorial Guide", {
+      canvas,
+      loop: true,
+      still: reduceMotion,
+      update() {
+        guideTexture.needsUpdate = true;
+        if (!ready) {
+          ready = true;
+          setTexture(guideTexture);
+        }
+      },
+    });
+    return () => { stop(); guideTexture.dispose(); };
+  }, [reduceMotion]);
 
   useFrame(({ clock }) => {
     const guide = arrow.current;
@@ -107,10 +131,10 @@ function MovementGuide({ p }: { p: Practice }) {
     const phase = (clock.elapsedTime % 1.25) / 1.25;
     const start = Math.min(0.9, distance * 0.35);
     const end = distance - Math.min(1, distance * 0.4);
-    const t = (start + (end - start) * (reduceMotion ? 0.5 : phase)) / distance;
+    const t = (start + (end - start) * (texture || reduceMotion ? 0.5 : phase)) / distance;
     guide.position.set(p.me.x + dx * t, 0.075, p.me.y + dz * t);
     guide.rotation.y = -Math.atan2(dz, dx);
-    const pulse = reduceMotion ? 1 : 0.55 + 0.45 * Math.sin(Math.PI * phase);
+    const pulse = texture || reduceMotion ? 1 : 0.55 + 0.45 * Math.sin(Math.PI * phase);
     guide.scale.setScalar(Math.min(1, distance / 1.8) * pulse);
   });
 
@@ -126,10 +150,17 @@ function MovementGuide({ p }: { p: Practice }) {
       </mesh>
     </group>
     <group ref={arrow} visible={false}>
-      <mesh rotation-x={-Math.PI / 2}>
-        <shapeGeometry args={[guideArrow]} />
-        <meshBasicMaterial color="#105d9d" />
-      </mesh>
+      {texture ? (
+        <mesh rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[1.8, 0.87]} />
+          <meshBasicMaterial map={texture} transparent depthWrite={false} />
+        </mesh>
+      ) : (
+        <mesh rotation-x={-Math.PI / 2}>
+          <shapeGeometry args={[guideArrow]} />
+          <meshBasicMaterial color="#105d9d" />
+        </mesh>
+      )}
     </group>
   </>;
 }

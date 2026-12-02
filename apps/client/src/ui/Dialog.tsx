@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { animateRiveElement } from "../game/riveMotion";
 import { audio } from "../audio/AudioManager";
 
 const BASE = import.meta.env.BASE_URL;
@@ -77,6 +78,7 @@ export function Dialog({
 }) {
   const id = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const zIndex = useStackLevel();
   // Close with the closing animation (the × and a tap outside).
   const [closing, setClosing] = useState(false);
@@ -93,6 +95,11 @@ export function Dialog({
     return () => audio.sample("menu-close");
   }, []);
 
+  useEffect(() => {
+    const panel = overlayRef.current?.firstElementChild;
+    if (panel instanceof HTMLElement) return animateRiveElement(panel, "panel", closing);
+  }, [closing]);
+
   const wrapClass = className
     .split(/\s+/)
     .filter(Boolean)
@@ -102,6 +109,7 @@ export function Dialog({
   const popup = (
     <div
       className={`overlay ${overlayClassName}${variant === "sub" ? " overlay--sub" : ""}${closing ? " overlay--closing" : ""}`}
+      ref={overlayRef}
       style={{ zIndex }}
       onClick={(e) => e.target === e.currentTarget && requestClose()}
     >

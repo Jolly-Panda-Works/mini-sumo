@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { playRive } from "../game/riveMotion";
 import { bannerBus } from "../game/effectsBus";
 
 const BANNER_MS = 1500;
@@ -32,6 +33,13 @@ export function MatchFx() {
     };
   }, []);
 
+  const pulse = useRef<HTMLCanvasElement>(null);
+  const flashId = banner?.tone === "out" ? banner.id : undefined;
+  useEffect(() => {
+    if (!flashId || !pulse.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    return playRive("Match Effect", { canvas: pulse.current });
+  }, [flashId]);
+
   const announcement = banner && BANNERS[banner.text];
 
   return (
@@ -39,6 +47,8 @@ export function MatchFx() {
       {flash > 0 && <div key={flash} className="screen-flash" aria-hidden="true" onAnimationEnd={() => setFlash(0)} />}
       {banner && (
         <div className="match-banner" aria-live="assertive">
+          {flashId && <canvas key={flashId} ref={pulse} width={200} height={150} aria-hidden="true"
+            style={{ position: "absolute", width: "min(45vw, 270px)", pointerEvents: "none" }} />}
           {!persian && announcement ? (
             <img
               key={banner.id}
