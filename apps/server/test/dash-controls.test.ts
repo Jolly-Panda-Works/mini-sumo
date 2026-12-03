@@ -13,7 +13,6 @@ vi.mock("../../client/src/network/RoomManager", () => ({
 vi.mock("../../client/src/input/InputController", () => ({ inputController: {} }));
 vi.mock("../../client/src/haptics", () => ({ vibrate: () => {} }));
 vi.mock("../../client/src/ui/MainMenu", () => ({ GearIcon: () => null }));
-vi.mock("../../client/src/ui/PlayerFrames", () => ({ PlayerFrames: () => null }));
 
 describe("match dash controls", () => {
   it.each(["auto", "manual"])("renders dash controls only in manual mode (%s)", async (mode) => {

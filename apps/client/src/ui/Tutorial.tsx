@@ -312,7 +312,7 @@ export function Tutorial() {
   const successMessage = ["Perfect footwork! Let's try a dash.", "Great hit! Feel that impact? Now let's win a bout.", "Ring out! You're ready for your first match."][step];
   return <section className="tutorial" aria-label="Learn to play Mini Sumo" onContextMenu={(e) => e.preventDefault()}>
     {step < 3 && <div className="tutorial__arena">
-      <Canvas camera={{ fov: 48, position: [0, 16, 15] }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)} dpr={touch ? 1 : [1, 1.5]} gl={{ antialias: !touch }}>
+      <Canvas camera={{ fov: 48, position: [0, 16, 15] }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)} dpr={[1, 1.5]} gl={{ antialias: !touch }}>
         <color attach="background" args={["#90cce9"]} /><hemisphereLight args={["#fff5df", "#6d4c2f", 2]} /><directionalLight position={[4, 10, 5]} intensity={2} />
         <PracticeScene key={step} p={p} complete={() => setDone(true)} fall={onRingOut} feedback={setCoachMessage} />
         <CameraRig orbit={false} />

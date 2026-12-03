@@ -4,7 +4,6 @@ import { gameStore, sessionStore } from "../network/RoomManager";
 import { useStore } from "../store";
 import { setSettingsOpen } from "../uiStore";
 import { GearIcon } from "./MainMenu";
-import { PlayerFrames } from "./PlayerFrames";
 import { KeyCap } from "./Hotkey";
 import { settingsStore } from "../settings";
 
@@ -44,8 +43,6 @@ export function HUD({ touch }: { touch: boolean }) {
           <GearIcon />
         </button>
       </div>
-
-      <PlayerFrames players={game.players} />
 
       {session.unstable && <p className="hud__warning">Connection unstable. Waiting for the server…</p>}
 
