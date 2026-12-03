@@ -4462,9 +4462,10 @@ dl.profile__stats {
   left: 30.9%;
   width: 56%;
   height: 7.1%;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 9cqw 14cqw;
   align-items: center;
-  gap: 2.2cqw;
+  gap: 1.4cqw;
   padding: 0 2cqw;
 }
 
@@ -4492,8 +4493,15 @@ dl.profile__stats {
   color: #8e1f1f;
 }
 
+.results-board__action {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
 .results-board__note {
-  flex: none;
+  text-align: center;
+  line-height: 1.1;
   font-size: clamp(0.58rem, 2.9cqw, 0.75rem);
   font-weight: 800;
   color: rgba(58, 29, 5, 0.6);
@@ -5251,6 +5259,7 @@ dl.profile__stats {
 .reward-frame {
   position: relative;
   flex: 1 1 0;
+  max-width: 48.5%;
   aspect-ratio: 480 / 178;
   background: center / 100% 100% no-repeat;
 }
@@ -6882,8 +6891,8 @@ button.code-field {
 /* Results: add the other wrestlers as friends */
 .results-board__add {
   flex: none;
-  width: 11cqw;
-  max-width: 48px;
+  width: 100%;
+  max-width: 36px;
 }
 
 .results-board__friend {
