@@ -1,3 +1,4 @@
+import { AdaptiveResolution } from "../game/AdaptiveResolution";
 import { useStepView, finishStep } from "./onboardingAnalytics";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -313,6 +314,7 @@ export function Tutorial() {
   return <section className="tutorial" aria-label="Learn to play Mini Sumo" onContextMenu={(e) => e.preventDefault()}>
     {step < 3 && <div className="tutorial__arena">
       <Canvas camera={{ fov: 48, position: [0, 16, 15] }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)} dpr={[1, 1.5]} gl={{ antialias: !touch }}>
+        {touch && <AdaptiveResolution />}
         <color attach="background" args={["#90cce9"]} /><hemisphereLight args={["#fff5df", "#6d4c2f", 2]} /><directionalLight position={[4, 10, 5]} intensity={2} />
         <PracticeScene key={step} p={p} complete={() => setDone(true)} fall={onRingOut} feedback={setCoachMessage} />
         <CameraRig orbit={false} />

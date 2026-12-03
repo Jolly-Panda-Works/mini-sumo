@@ -1,3 +1,4 @@
+import { AdaptiveResolution } from "./AdaptiveResolution";
 import { Canvas } from "@react-three/fiber";
 import { useStore } from "../store";
 import { gameStore, sessionStore } from "../network/RoomManager";
@@ -27,6 +28,7 @@ export function GameCanvas({ touch }: { touch: boolean }) {
       gl={{ antialias: !touch, powerPreference: "high-performance" }}
       aria-label="Mini Sumo arena"
     >
+      {touch && <AdaptiveResolution />}
       <color attach="background" args={[theme.sky]} />
       <fog attach="fog" args={[theme.sky, 32, 70]} />
       <hemisphereLight args={[theme.hemiSky, theme.hemiGround, 1.1]} />
