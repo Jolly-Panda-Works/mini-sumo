@@ -38,17 +38,18 @@ class InputController {
     const me = { id: roomManager.sessionId, x: p.x, y: p.y, angle: p.angle, alive: p.alive, powerUp: p.powerUp };
     const cfg = { ...DEFAULT_CONFIG, arenaRadius: state.ringRadius };
     const v = this.movementVector();
-    if (settingsStore.get().dashMode === "auto") {
+    const ready = p.dashCooldownMs <= 0 && !p.stunned && !p.dashing;
+    if (ready && settingsStore.get().dashMode === "auto") {
       const players: DashCandidate[] = [];
       state.players.forEach((other, id) => players.push({ id, x: other.x, y: other.y, angle: other.angle, alive: other.alive, powerUp: other.powerUp }));
       const target = autoDashTarget(me, players, cfg, v);
       if (target) {
-        return { ...target, ready: p.dashCooldownMs <= 0 && !p.stunned && !p.dashing };
+        return { ...target, ready };
       }
     }
     const len = Math.hypot(v.x, v.y);
     const direction = len > 0.01 ? { x: v.x / len, y: v.y / len } : { x: Math.cos(p.angle), y: Math.sin(p.angle) };
-    return { ...direction, targetId: "", ready: p.dashCooldownMs <= 0 && !p.stunned && !p.dashing };
+    return { ...direction, targetId: "", ready };
   }
   private timer = 0;
   private running = false;
