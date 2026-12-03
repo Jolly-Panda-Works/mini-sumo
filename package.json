@@ -39,7 +39,7 @@
     "android:install": "npm install --prefix apps/mobile"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2",
+    "concurrently": "^10.0.7",
     "fontkit": "3.0.0",
     "typescript": "^5.8.3"
   },
