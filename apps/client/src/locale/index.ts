@@ -3,20 +3,46 @@ import { translate } from './fa';
 export const persian = import.meta.env.VITE_STORE === 'bazaar' || import.meta.env.VITE_STORE === 'myket';
 export const locale = persian ? 'fa-IR' : 'en-US';
 
+export function digits(value: string | number): string {
+  const result = String(value);
+  return persian ? result.replace(/[0-9٠-٩]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit.charCodeAt(0) - (digit < '٠' ? 48 : 1632)]!) : result;
+}
+
+const botNames: Record<string, string> = {
+  Kenta: 'کنتا', Hiro: 'هیرو', Mika: 'میکا', Sora: 'سورا', Yuki: 'یوکی',
+  Taro: 'تارو', Aiko: 'آیکو', Ren: 'رن', Leo: 'لئو', Nina: 'نینا',
+  Omid: 'امید', Sara: 'سارا', Arash: 'آرش', Maya: 'مایا', Luca: 'لوکا',
+  Emma: 'اما', Kai: 'کای', Noah: 'نوآ', Lina: 'لینا', Dara: 'دارا',
+  Milo: 'مایلو', Zara: 'زارا', Theo: 'تئو', Ava: 'آوا', Babak: 'بابک',
+  Neda: 'ندا', Kaveh: 'کاوه', Shirin: 'شیرین', Jonas: 'یوناس', Elif: 'الیف',
+  Mateo: 'ماتئو', Ines: 'اینس',
+};
+
+export function botName(name: string): string {
+  if (!persian) return name;
+  const match = /^([A-Za-z]+)( \d+)?$/.exec(name);
+  return match && botNames[match[1]!] ? botNames[match[1]!] + digits(match[2] ?? '') : name;
+}
+
 const patterns: [RegExp, (...values: string[]) => string][] = [
-  [/^Watch an ad \((\d+) left today\)$/, n => `تماشای تبلیغ (${n} بار باقی‌مانده برای امروز)`],
+  [/^YOUR HOME · (\d+) \/ (\d+)$/, (n, count) => `خانهٔ تو · ${n} / ${count}`],
   [/^PANDA COACH · (\d+) \/ (\d+)$/, (n, count) => `مربی پاندا · ${n} / ${count}`],
   [/^x(\d+) COMBO$/, n => `${n} ضربهٔ پیاپی`],
   [/^You pushed (.+) out!$/, name => `${name} را بیرون انداختی!`],
   [/^Mini Sumo (.+) is out, with new things to try\. Update in (.+)\?$/, (version, store) => `نسخهٔ ${version} مینی سومو با امکانات تازه آماده است. از ${translate(store)} به‌روز می‌کنی؟`],
   [/^This version of Mini Sumo is too old to play online\. Update to version (.+) in (.+) to keep playing\.$/, (version, store) => `برای ادامهٔ بازی آنلاین، از ${translate(store)} به نسخهٔ ${version} به‌روزرسانی کن.`],
-  [/^Can't reach the game server at (.+)\. Make sure it is running\.$/, url => `سرور بازی در دسترس نیست: ${url}. اتصال را بررسی کن.`],
+  [/^Can't reach the game server at .+\. Make sure it is running\.$/, () => 'سرور بازی در دسترس نیست. اتصال را بررسی کن.'],
   [/^Buy (.+), (\d+) Sumo Coins, in (.+?)(?: for (.+))?$/, (name, n, store, price) => `خرید ${translate(name)}، ${n} سکهٔ سومو از ${translate(store)}${price ? ` با قیمت ${price}` : ''}`],
   [/^(.+) wins!$/, name => `${name} برنده شد!`],
   [/^(Home|Lobby) in (\d+)s$/, (place, n) => `بازگشت به ${place === 'Home' ? 'خانه' : 'اتاق'} در ${n} ثانیه`],
-  [/^Start match in (\d+)…$/, n => `شروع مسابقه در ${n}…`],
+  [/^Starts in (\d+)s$/, n => `شروع تا ${n} ثانیهٔ دیگر`],
   [/^A new picture for ([\d,]+) Sumo Coins\. You have ([\d,]+)\.$/, (price, balance) => `تصویر تازه با ${price} سکهٔ سومو. موجودی تو: ${balance}.`],
   [/^(.+) for ([\d,]+) Sumo Coins\. You have ([\d,]+)\.$/, (name, price, balance) => `${translate(name)} با ${price} سکهٔ سومو. موجودی تو: ${balance}.`],
+  [/^You need at least (\d+) wrestlers\.$/, n => `دست‌کم به ${n} کشتی‌گیر نیاز داری.`],
+  [/^Reached level (\d+)$/, n => `رسیدن به سطح ${n}`],
+  [/^Bought (.+) \((.+)\)$/, (item, store) => `خرید ${translate(item)} از ${translate(store)}`],
+  [/^Bought (.+)$/, item => `خرید ${translate(item)}`],
+  [/^(.+ Arena) (entry|win)$/, (arena, event) => `${event === 'entry' ? 'ورود به' : 'برد در'} ${translate(arena)}`],
   [/^Rank (\d+)$/, n => `رتبهٔ ${n}`],
   [/^(.+)'s profile, rank (\d+)$/, (name, n) => `پروفایل ${name}، رتبهٔ ${n}`],
   [/^(\d+) XP$/, n => `${n} تجربه`],
@@ -63,12 +89,14 @@ const patterns: [RegExp, (...values: string[]) => string][] = [
 
 export function text(value: string): string {
   if (!persian) return value;
+  // Match text from older builds and servers that decoded UTF-8 punctuation as Windows-1252.
+  value = value.replaceAll('Â·', '·').replaceAll('â€”', '—').replaceAll('â€™', '’').replaceAll('â€¦', '…');
   const exact = translate(value);
-  if (exact !== value) return exact;
+  if (exact !== value) return digits(exact);
   const key = value.trim();
   for (const [pattern, render] of patterns) {
     const match = pattern.exec(key);
-    if (match) return value.replace(key, render(...match.slice(1)));
+    if (match) return digits(value.replace(key, () => render(...match.slice(1))));
   }
-  return value;
+  return digits(value);
 }

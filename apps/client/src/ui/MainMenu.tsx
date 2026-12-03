@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { compactCoins } from "./Coins";
+import { persian } from "../locale";
 import { GAME_TITLE } from "../config";
 import { inviteStore } from "../network/deepLink";
 import { economyStore } from "../network/economyClient";
@@ -79,7 +80,7 @@ export function MainMenu() {
             </button>
           </div>
           <h1 className="home__title">
-            <img src={`${import.meta.env.BASE_URL}title.webp`} alt={GAME_TITLE} width={1200} height={621} />
+            {persian ? <span className="home__title-fa">{GAME_TITLE}</span> : <img src={`${import.meta.env.BASE_URL}title.webp`} alt={GAME_TITLE} width={1200} height={621} />}
           </h1>
           {/* Top right corner: coins, settings under them, the leaderboard under that */}
           <div className="home__right">

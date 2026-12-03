@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { readRiveSample, sampleRiveTrack, type RiveSample } from "./riveMotion";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace, type Sprite, type SpriteMaterial } from "three";
 import { roomManager } from "../network/RoomManager";
@@ -63,6 +64,11 @@ export function Callouts() {
   const refs = useRef<(Sprite | null)[]>([]);
   const slots = useMemo<Slot[]>(() => Array.from({ length: POOL }, () => ({ text: "", x: 0, y: 0, color: "#fff", life: 0, drift: 0 })), []);
   const cursor = useRef(0);
+  const motion = useRef<RiveSample[]>([]);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    void sampleRiveTrack("Interface Cue", "Cue", 0.4, 24).then((track) => { motion.current = track; }).catch(() => {});
+  }, []);
 
   useEffect(
     () =>
@@ -101,10 +107,11 @@ export function Callouts() {
       // Pop in with an overshoot, rise, then fade out over the last third.
       const pop = Math.min(1, age / 0.16);
       const overshoot = pop < 1 ? 1 + Math.sin(pop * Math.PI) * 0.45 : 1;
-      const h = (slot.size ?? 0.7) * pop * overshoot;
+      const cue = readRiveSample(motion.current, age / 0.4);
+      const h = (slot.size ?? 0.7) * (cue?.scale ?? pop * overshoot);
       sprite.visible = true;
       sprite.scale.set(h * (W / H), h, 1);
-      sprite.position.set(slot.x + slot.drift * age, 3.1 + age * 0.9, slot.y);
+      sprite.position.set(slot.x + slot.drift * age, 3.1 + age * 0.9 - (cue?.y ?? 0) * 0.035, slot.y);
       (sprite.material as SpriteMaterial).opacity = Math.min(1, slot.life / (LIFE * 0.35));
     }
   });

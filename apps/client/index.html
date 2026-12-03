@@ -75,6 +75,23 @@
           filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
         }
       }
+      .boot__logo.boot__logo--fa {
+        display: block;
+        position: absolute;
+        inset: 30% 0 auto;
+        width: auto;
+        transform: none;
+        text-align: center;
+        font: 900 clamp(2.4rem, 11vw, 5rem) Vazirmatn, Tahoma, sans-serif;
+        color: #ffd166;
+        -webkit-text-stroke: 0.085em #16244d;
+        paint-order: stroke fill;
+      }
+      .boot__loading--fa {
+        color: #ffd166;
+        font-weight: 800;
+        text-shadow: 0 2px 3px #3a1d05;
+      }
       .boot__ui {
         position: absolute;
         left: 50%;
@@ -96,18 +113,22 @@
         inset: 0;
         width: 100%;
         height: 100%;
+        z-index: 2;
+        /* Punch out the opaque center so the fill and track show through. */
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 828 272'%3E%3Cpath fill='white' fill-rule='evenodd' d='M0 0H828V272H0Z M102 92H726Q745 92 745 111V141Q745 159 726 159H102Q83 159 83 141V111Q83 92 102 92Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
       }
-      /* The slot inside the frame (bar-frame: 9.4–90.8 % across, 34.3–58.3 % down). The fill
-         art is thicker than the slot, so it is trimmed top and bottom (cover), never stretched */
+      /* The empty track is its own layer behind the fill and frame. */
       .boot__track {
         position: absolute;
-        left: 9.42%;
-        right: 9.18%;
-        top: 34.25%;
-        bottom: 41.73%;
+        left: 9%;
+        right: 9%;
+        top: 33%;
+        bottom: 41%;
+        background: linear-gradient(110deg, #f8e6bf, #f4dfb2);
       }
       .boot__fill {
         position: absolute;
+        z-index: 1;
         inset: 0;
         width: 100%;
         height: 100%;
@@ -117,6 +138,7 @@
       }
       .boot__runner {
         position: absolute;
+        z-index: 3;
         bottom: -19%;
         left: 1%;
         height: 279%;
@@ -203,11 +225,11 @@
       <img class="boot__logo" src="./boot/game-logo.webp" alt="" />
       <div class="boot__ui">
         <div class="boot__bar">
-          <img class="boot__frame" src="./boot/bar-frame.webp" alt="" />
           <div class="boot__track">
             <img class="boot__fill" src="./boot/bar-fill.webp" alt="" />
             <div class="boot__runner"><img class="boot__run" src="./boot/run.webp" alt="" /></div>
           </div>
+          <img class="boot__frame" src="./boot/bar-frame.webp" alt="" />
         </div>
         <div class="boot__label">
           <img src="./boot/loading.webp" alt="Loading" width="319" height="57" />

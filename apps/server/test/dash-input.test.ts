@@ -4,14 +4,14 @@ const mock = vi.hoisted(() => ({
   settings: { dashMode: "manual" }, ui: { settingsOpen: false }, game: { phase: "playing" },
   me: { x: 0, y: 0, angle: 0, alive: true, powerUp: "", dashCooldownMs: 0, stunned: false, dashing: false },
   opponent: { x: 2, y: 0, angle: 0, alive: true, powerUp: "" },
-  dash: vi.fn(), input: vi.fn(),
+  dash: vi.fn(), input: vi.fn(), localInput: { x: 0, y: 0 },
 }));
 vi.mock("../../client/src/settings", () => ({ settingsStore: { get: () => mock.settings } }));
 vi.mock("../../client/src/uiStore", () => ({ uiStore: { get: () => mock.ui } }));
 vi.mock("@mini-sumo/sim", async () => await import("../src/sim.js"));
 vi.mock("../../client/src/network/RoomManager", () => ({
   gameStore: { get: () => mock.game },
-  roomManager: { room: {}, sessionId: "a", get state() { return { phase: mock.game.phase, ringRadius: 7, players: new Map([["a", mock.me], ["b", mock.opponent]]) }; }, dash: mock.dash, sendInput: mock.input },
+  roomManager: { room: {}, set localInput(value: { x: number; y: number }) { mock.localInput = value; }, sessionId: "a", get state() { return { phase: mock.game.phase, ringRadius: 7, players: new Map([["a", mock.me], ["b", mock.opponent]]) }; }, dash: mock.dash, sendInput: mock.input },
 }));
 
 describe("manual and automatic dash input", () => {
@@ -38,6 +38,22 @@ describe("manual and automatic dash input", () => {
   });
   afterEach(() => { controller.stop(); vi.useRealTimers(); vi.unstubAllGlobals(); });
   const key = (type: string, repeat = false) => windowTarget.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code: "Space", repeat }));
+  it("updates prediction on input events before sending on the network tick", () => {
+    const direction = (type: string) => windowTarget.dispatchEvent(Object.assign(new Event(type), { code: "ArrowRight" }));
+    controller.setTouchVector(0, -1);
+    expect(mock.localInput).toEqual({ x: 0, y: -1 });
+    direction("keydown");
+    expect(mock.localInput.x).toBeCloseTo(Math.SQRT1_2);
+    direction("keyup");
+    expect(mock.localInput).toEqual({ x: 0, y: -1 });
+    expect(mock.input).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(34);
+    expect(mock.input).toHaveBeenCalledExactlyOnceWith(0, -1);
+    windowTarget.dispatchEvent(new Event("blur"));
+    expect(mock.localInput).toEqual({ x: 0, y: 0 });
+    expect(mock.input).toHaveBeenCalledTimes(1);
+  });
+
   it("fires on Space down, without waiting for release or repeating while held", () => {
     controller.setTouchVector(0, -1);
     key("keydown");

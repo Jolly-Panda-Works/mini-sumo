@@ -1,10 +1,11 @@
 /** Localize at React's display boundary, keeping gameplay and network identifiers intact. */
 import { jsx as reactJsx, jsxs as reactJsxs, Fragment } from 'react/jsx-runtime';
-import { text } from './index';
+import { digits, text } from './index';
 export { Fragment };
 
 type Props = Record<string, unknown>;
 function display(value: unknown): unknown {
+  if (typeof value === 'number') return digits(value);
   if (typeof value === 'string') return text(value);
   if (Array.isArray(value)) return value.map(display);
   return value;

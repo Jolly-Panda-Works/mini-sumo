@@ -1,4 +1,5 @@
 import type { BotLevel } from "@mini-sumo/shared";
+import { isDashing, isStunned, stepMovement, tryDash } from "../simulation/MovementSystem.js";
 import type { SimBody } from "../simulation/SimBody.js";
 import type { SimulationConfig } from "../simulation/SimulationConfig.js";
 
@@ -151,6 +152,22 @@ export function resetBotMemory(): void {
   memory.clear();
 }
 
+/** Check the actual dash physics only after the AI has chosen to attack. */
+function canLandDash(bot: SimBody, target: SimBody, x: number, y: number, cfg: SimulationConfig, now: number): boolean {
+  const probe = { ...bot, inputX: x, inputY: y };
+  if (!tryDash(probe, now, cfg)) return false;
+  const radius = cfg.playerRadius * ((bot.radiusScale ?? 1) + (target.radiusScale ?? 1));
+  const dt = 1 / cfg.tickRate;
+  let reaches = false;
+  for (let elapsed = 0; elapsed < cfg.dashDurationMs; elapsed += dt * 1000) {
+    stepMovement(probe, dt, cfg, now + elapsed);
+    if (Math.hypot(probe.x, probe.y) >= cfg.arenaRadius) return false;
+    const lead = Math.min(0.12, (elapsed / 1000) + dt);
+    if (Math.hypot(probe.x - target.x - target.vx * lead, probe.y - target.y - target.vy * lead) <= radius) reaches = true;
+  }
+  return reaches;
+}
+
 function pickMove(tuning: BotTuning, temper: number, rng: () => number): Move {
   // temper > 0: more aggressive (press/charge); < 0: more patient (stalk).
   const press = Math.max(0.05, tuning.style.press * (1 + 0.5 * temper));
@@ -215,7 +232,7 @@ export function decideBot(
     if (!o.alive || o.id === bot.id) continue;
     let score = Math.hypot(o.x - bot.x, o.y - bot.y) - 0.8 * Math.hypot(o.x, o.y);
     // Another bot is already on them: look for someone else (no ganging up).
-    for (const [other, t] of targets) if (other !== bot.id && t === o.id) score += 2.5;
+    for (const other of opponents) if (other.alive && other.id !== bot.id && targets.get(other.id) === o.id) score += 2.5;
     // A little loyalty to the current target, so bots don't flicker between wrestlers.
     if (targets.get(bot.id) === o.id) score -= 0.6;
     if (score < bestScore) {
@@ -225,8 +242,10 @@ export function decideBot(
   }
 
   if (target) targets.set(bot.id, target.id);
+  else targets.delete(bot.id);
 
   const now = ctx?.now ?? 0;
+  const dashReady = now >= bot.dashReadyAt && !isDashing(bot, now) && !isStunned(bot, now);
   // The target is stunned (hit by a dash): follow up and push them out while they can't resist.
   // (Half the time, and with a push, not a second dash: a stunned wrestler can't resist anyway.)
   if (target && now < (target.stunnedUntil ?? 0) && mem.followUntil !== target.stunnedUntil) {
@@ -286,7 +305,7 @@ export function decideBot(
         dx = toTx;
         dy = toTy;
         // Dash once in range and lined up with the target.
-        dash = gap < r * tuning.chargeDashRange && gap > r * 2.6 && rng() < Math.min(0.95, tuning.dashChance + 0.35);
+        dash = dashReady && gap < r * tuning.chargeDashRange && gap > r * 2.6 && rng() < Math.min(0.95, tuning.dashChance + 0.35);
         if (dash) mem.left = Math.min(mem.left, 2); // after the lunge, think again
       }
     } else if (inside && gap < cfg.playerRadius * 4) {
@@ -294,11 +313,23 @@ export function decideBot(
       dx = toTx;
       dy = toTy;
       const align = gap > 0 ? (toTx * outX + toTy * outY) / gap : 0;
-      dash = gap < cfg.playerRadius * 3.6 && align > 0.6 && rng() < tuning.dashChance;
+      dash = dashReady && gap < cfg.playerRadius * 3.6 && align > 0.6 && rng() < tuning.dashChance;
     } else {
       // Get between the target and the centre first.
       dx = target.x - outX * cfg.playerRadius * 1.8 - bot.x;
       dy = target.y - outY * cfg.playerRadius * 1.8 - bot.y;
+      // If the straight approach crosses the opponent, go around their shoulder.
+      const pathLength = Math.hypot(dx, dy);
+      if (!inside && pathLength > 0 && gap > 0) {
+        const along = (toTx * dx + toTy * dy) / pathLength;
+        const lateral = (dx * toTy - dy * toTx) / pathLength;
+        const clearance = cfg.playerRadius * ((bot.radiusScale ?? 1) + (target.radiusScale ?? 1));
+        if (along > 0 && along < pathLength && Math.abs(lateral) < clearance) {
+          const side = lateral === 0 ? mem.side : -Math.sign(lateral);
+          dx -= (toTy / gap) * side * clearance;
+          dy += (toTx / gap) * side * clearance;
+        }
+      }
     }
   }
 
@@ -324,7 +355,8 @@ export function decideBot(
 
   // Edge safety: blend toward the centre as the bot nears the rope.
   const span = Math.max(0.1, 0.96 - tuning.edgeStart);
-  const danger = Math.max(0, Math.min(1, (botDist - R * tuning.edgeStart) / (R * span)));
+  const predictedRadius = Math.max(botDist, Math.hypot(bot.x + bot.vx * 0.16, bot.y + bot.vy * 0.16));
+  const danger = Math.max(0, Math.min(1, (predictedRadius - R * tuning.edgeStart) / (R * span)));
   if (danger > 0 && botDist > 1e-6) {
     dx = dx * (1 - danger) - (bot.x / botDist) * danger * 1.5;
     dy = dy * (1 - danger) - (bot.y / botDist) * danger * 1.5;
@@ -340,10 +372,12 @@ export function decideBot(
 
   len = Math.hypot(nx, ny);
   if (len < 1e-6) return { x: 0, y: 0, dash: false };
+  const scale = Math.max(0, Math.min(1, tuning.inputScale));
+  if (dash && target) dash = canLandDash(bot, target, nx / len * scale, ny / len * scale, cfg, now);
   // Smooth turns: blend with the last direction (a dash turns at once).
   let sx = nx / len;
   let sy = ny / len;
-  if (!dash && (mem.lastX !== 0 || mem.lastY !== 0)) {
+  if (!dash && danger < 0.5 && (mem.lastX !== 0 || mem.lastY !== 0)) {
     sx = mem.lastX * 0.42 + sx * 0.58;
     sy = mem.lastY * 0.42 + sy * 0.58;
     const sl = Math.hypot(sx, sy) || 1;
@@ -352,6 +386,5 @@ export function decideBot(
   }
   mem.lastX = sx;
   mem.lastY = sy;
-  const scale = Math.max(0, Math.min(1, tuning.inputScale));
   return { x: sx * scale, y: sy * scale, dash };
 }

@@ -3,9 +3,24 @@ import { createBody, DEFAULT_CONFIG, tryDash } from "../src/sim.js";
 
 vi.mock("@mini-sumo/sim", async () => await import("../src/sim.js"));
 const practiceModule = "../../client/src/game/practicePhysics.ts";
-const { stepPracticeBodies } = await import(practiceModule);
+const { PRACTICE_PATROL_RADIUS, steerPracticeOpponent, stepPracticeBodies } = await import(practiceModule);
 
 describe("tutorial collisions", () => {
+  it("walks the ring-out partner along the inside edge and stops steering after an impact", () => {
+    const me = createBody("you", 0, 0);
+    const opponent = createBody("coach", PRACTICE_PATROL_RADIUS, 0);
+    let time = 0;
+    for (let frame = 0; frame < 360; frame++) {
+      steerPracticeOpponent(opponent, false);
+      time = stepPracticeBodies(me, opponent, 1 / 30, time);
+      const radius = Math.hypot(opponent.x, opponent.y);
+      expect(radius).toBeGreaterThan(DEFAULT_CONFIG.arenaRadius - 1.2);
+      expect(radius).toBeLessThan(DEFAULT_CONFIG.arenaRadius);
+    }
+    expect(Math.hypot(opponent.x - PRACTICE_PATROL_RADIUS, opponent.y)).toBeGreaterThan(1);
+    steerPracticeOpponent(opponent, true);
+    expect([opponent.inputX, opponent.inputY]).toEqual([0, 0]);
+  });
   it("the practice dash has no cooldown", () => {
     const me = createBody("you", 0, 0);
     expect(tryDash(me, 0, DEFAULT_CONFIG, 0)).toBe(true);

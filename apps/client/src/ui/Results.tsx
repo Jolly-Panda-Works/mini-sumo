@@ -1,9 +1,9 @@
 import { track } from "../analytics";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { adBreak, noteBoutFinished } from "../network/ads";
 import { addFriendById, friendsAvailable, friendsStore, loadFriends } from "../network/friendsClient";
 import { pushToast, showError } from "../uiStore";
-import { gameStore, roomManager } from "../network/RoomManager";
+import { gameStore, roomManager, type UIPlayer } from "../network/RoomManager";
 import { useStore } from "../store";
 import { economyStore } from "../network/economyClient";
 import { settingsStore } from "../settings";
@@ -12,6 +12,8 @@ import { afterIntroResult } from "./introProgress";
 import { audio } from "../audio/AudioManager";
 import { avatarSrc } from "./Avatar";
 import { KeyCap, useHotkey, useKeyboardUi } from "./Hotkey";
+
+import { persian } from "../locale";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -63,61 +65,118 @@ export function Results() {
   useHotkey(["Enter", "NumpadEnter"], () => next?.(), next !== null);
 
   return (
-    <div className="overlay">
-      <section className="results-board" style={standings.length === 2 || standings.length === 3 ? { backgroundImage: `url(${BASE}ui/results-board-${standings.length}.webp)` } : undefined} aria-label="Round results" aria-live="polite">
-        <h2 className="results-board__title">{headline}</h2>
+    <ResultsBoard rowCount={standings.length} headline={headline} cue={game.winnerId || "draw"}>
+      {standings.map((p, i) => (
+        <ResultPlayerRow key={p.id} player={p} index={i} showFriendAction />
+      ))}
 
-        {standings.map((p, i) => (
-          <div key={p.id} className={`results-board__row${p.isYou ? " results-board__row--you" : ""}`} style={{ top: `${ROWS[i]}%` }}>
-            <img className="results-board__avatar" src={avatarSrc(p.appearance.avatar)} alt="" width={160} height={160} />
-            <span className="results-board__name"><span translate="no">{p.name}</span>{p.isYou && <> (<span>You</span>)</>}</span>
-            {!p.isYou && p.accountId && <AddFriend accountId={p.accountId} name={p.name} />}
-            <span className="results-board__note">
-              {!p.connected || p.elimReason === "left" ? "Left" : p.alive ? "In the ring" : "Out"}
-            </span>
-          </div>
-        ))}
-
-        <div className="results-board__rewards">
-          <div className="reward-frame reward-frame--coin" aria-label={won > 0 ? `You won ${won} Sumo Coins` : "No coins this time"}>
-            <span className="reward-frame__value">{won > 0 ? `+${won.toLocaleString("en-US")}` : lost > 0 ? `-${lost.toLocaleString("en-US")}` : "0"}</span>
-          </div>
-          {(result?.xp ?? 0) > 0 && <div className="reward-frame reward-frame--xp" aria-label={`${result?.xp} XP`}>
-            <span className="reward-frame__value">+{result?.xp}</span>
-          </div>}
+      <div className="results-board__rewards">
+        <div className="reward-frame reward-frame--coin" aria-label={won > 0 ? `You won ${won} Sumo Coins` : "No coins this time"}>
+          <span data-rive-cue={String(won || lost)} className="reward-frame__value">{won > 0 ? `+${won.toLocaleString("en-US")}` : lost > 0 ? `-${lost.toLocaleString("en-US")}` : "0"}</span>
         </div>
+        {(result?.xp ?? 0) > 0 && <div className="reward-frame reward-frame--xp" aria-label={`${result?.xp} XP`}>
+          <span data-rive-cue={String(result?.xp)} className="reward-frame__value">+{result?.xp}</span>
+        </div>}
+      </div>
 
-        <div className="results-board__bottom">
-          <div className="results-board__buttons">
-            {intro ? <GreenArtButton label="CONTINUE" disabled={!result} onClick={continueIntro} /> : <>
-            <button className="art-btn" onClick={goHome} aria-label="Home" aria-keyshortcuts="H">
-              <img src={`${BASE}ui/btn-home.webp`} alt="" width={360} height={114} draggable={false} />
-              {keyboard && <KeyCap>H</KeyCap>}
+      <div className="results-board__bottom">
+        <div className="results-board__buttons">
+          {intro ? <GreenArtButton label="CONTINUE" disabled={!result} onClick={continueIntro} /> : <>
+          <ResultHomeButton onClick={goHome} keyboard={keyboard} />
+          {paid ? (
+            <button className="art-btn" onClick={playAgain} aria-label={`Play again for ${arena?.entryFee ?? 0} Sumo Coins`} aria-keyshortcuts="Enter">
+              <img src={`${BASE}ui/btn-play-again.webp`} alt="" width={360} height={113} draggable={false} />
+              {keyboard && <KeyCap>Enter</KeyCap>}
             </button>
-            {paid ? (
-              <button className="art-btn" onClick={playAgain} aria-label={`Play again for ${arena?.entryFee ?? 0} Sumo Coins`} aria-keyshortcuts="Enter">
-                <img src={`${BASE}ui/btn-play-again.webp`} alt="" width={360} height={113} draggable={false} />
-                {keyboard && <KeyCap>Enter</KeyCap>}
-              </button>
-            ) : isHost ? (
-              <button className="art-btn" onClick={() => roomManager.rematch()} aria-label="Rematch" aria-keyshortcuts="Enter">
-                <img src={`${BASE}ui/btn-rematch.webp`} alt="" width={360} height={114} draggable={false} />
-                {keyboard && <KeyCap>Enter</KeyCap>}
-              </button>
-            ) : null}
-            </>}
-          </div>
-          <p className="results-board__info">
-            {paid ? `Home in ${seconds}s` : !isHost ? `Lobby in ${seconds}s` : ""}
-          </p>
+          ) : isHost ? (
+            <button className="art-btn" onClick={() => roomManager.rematch()} aria-label="Rematch" aria-keyshortcuts="Enter">
+              <img src={`${BASE}ui/btn-rematch.webp`} alt="" width={360} height={114} draggable={false} />
+              {keyboard && <KeyCap>Enter</KeyCap>}
+            </button>
+          ) : null}
+          </>}
         </div>
-      </section>
-    </div>
+        <p className="results-board__info">
+          {paid ? `Home in ${seconds}s` : !isHost ? `Lobby in ${seconds}s` : ""}
+        </p>
+      </div>
+    </ResultsBoard>
   );
 }
 
 /** Top of each place row on the board (% of its height). */
 const ROWS = [19.4, 28.4, 37.7, 46.8];
+
+export function ArenaPlacement({ player, onHome, onWatch, keyboard }: {
+  player: UIPlayer;
+  onHome: () => void;
+  onWatch: () => void;
+  keyboard: boolean;
+}) {
+  return (
+    <ResultsBoard rowCount={player.placement} headline="Match in progress">
+      {ROWS.slice(0, player.placement - 1).map((top) => (
+        <div key={top} className="results-board__row" style={{ top: `${top}%` }}>
+          <img className="results-board__avatar results-board__avatar--unknown" src={`${BASE}avatars/unknown.webp`} alt="Place undecided" width={160} height={160} />
+        </div>
+      ))}
+      <ResultPlayerRow player={player} index={player.placement - 1} />
+      <div className="results-board__bottom">
+        <div className="results-board__buttons">
+          <ResultHomeButton onClick={onHome} keyboard={keyboard} />
+          <GreenArtButton label="KEEP WATCHING" className="results-board__watch" onClick={onWatch} />
+        </div>
+      </div>
+    </ResultsBoard>
+  );
+}
+
+function ResultsBoard({ rowCount, headline, cue, children }: {
+  rowCount: number;
+  headline: string;
+  cue?: string;
+  children: ReactNode;
+}) {
+  const compact = rowCount === 2 || rowCount === 3;
+  return (
+    <div className="overlay">
+      <section className="results-board" style={compact ? { backgroundImage: `url(${BASE}ui/results-board-${rowCount}.webp)` } : undefined}
+        aria-label={cue ? "Round results" : "Your placement"} aria-live="polite">
+        <h2 data-rive-cue={cue} className="results-board__title">{headline}</h2>
+        {persian && ROWS.slice(0, compact ? rowCount : ROWS.length).map((top, index) => (
+          <span key={top} className="results-board__rank-fa" style={{ top: `${top}%` }} aria-hidden="true">
+            {["اول", "دوم", "سوم", "چهارم"][index]}
+          </span>
+        ))}
+        {children}
+      </section>
+    </div>
+  );
+}
+
+function ResultPlayerRow({ player: p, index, showFriendAction }: { player: UIPlayer; index: number; showFriendAction?: boolean }) {
+  return (
+    <div data-rive-cue={`results-${index}`} className={`results-board__row${p.isYou ? " results-board__row--you" : ""}`} style={{ top: `${ROWS[index]}%` }}>
+      <img className="results-board__avatar" src={avatarSrc(p.appearance.avatar)} alt="" width={160} height={160} />
+      <span className="results-board__name"><span translate="no">{p.name}</span>{p.isYou && <> (<span>You</span>)</>}</span>
+      <div className="results-board__action">
+        {showFriendAction && !p.isYou && p.accountId && <AddFriend accountId={p.accountId} name={p.name} />}
+      </div>
+      <span className="results-board__note">
+        {!p.connected || p.elimReason === "left" ? "Left" : p.alive ? "In the ring" : "Out"}
+      </span>
+    </div>
+  );
+}
+
+function ResultHomeButton({ onClick, keyboard }: { onClick: () => void; keyboard: boolean }) {
+  return (
+    <button className="art-btn" onClick={onClick} aria-label="Home" aria-keyshortcuts="H">
+      <img src={`${BASE}ui/btn-home.webp`} alt="" width={360} height={114} draggable={false} />
+      {keyboard && <KeyCap>H</KeyCap>}
+    </button>
+  );
+}
 
 /** Friend request to someone from this bout (online; bots accept by themselves). */
 function AddFriend({ accountId, name }: { accountId: string; name: string }) {

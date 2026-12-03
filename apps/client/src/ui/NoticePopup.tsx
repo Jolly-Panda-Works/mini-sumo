@@ -1,3 +1,4 @@
+import { animateRiveElement } from "../game/riveMotion";
 import { track } from "../analytics";
 import { gameStore, sessionStore } from "../network/RoomManager";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -36,6 +37,8 @@ export function NoticePopup() {
 }
 
 function NoticeView({ notice }: { notice: Notice }) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { if (panel.current) return animateRiveElement(panel.current, "notice"); }, []);
   const types: Record<string, string> = {
     "Update available": "update_available", "Update required": "update_required",
     "Connection lost": "server_unavailable", "Couldn't connect": "connection_failed",
@@ -91,6 +94,7 @@ function NoticeView({ notice }: { notice: Notice }) {
       }}
     >
       <section
+        ref={panel}
         className={`notice-popup notice-popup--${notice.kind}`}
         style={{ backgroundImage: `url("${BASE}ui/popup-${notice.kind}.webp")` }}
       >

@@ -22,7 +22,7 @@ interface StickState {
 }
 
 /**
- * Mobile controls: a joystick on the left and a dash button on the right.
+ * Mobile controls: a joystick on the left and a dash button on the right in manual mode.
  * - Floating joystick (default): touch anywhere in the left part of the screen and the
  *   stick appears under your thumb.
  * - Fixed joystick: always in the bottom-left corner.
@@ -31,7 +31,6 @@ interface StickState {
 export function TouchControls() {
   const game = useStore(gameStore);
   const { joystick, dashMode } = useStore(settingsStore);
-  const dashPointer = useRef<number | null>(null);
   useEffect(() => () => { inputController.setTouchVector(0, 0); }, []);
   const you = game.players.find((p) => p.isYou);
   const zoneRef = useRef<HTMLDivElement>(null);
@@ -95,9 +94,6 @@ export function TouchControls() {
 
   if (you && !you.alive) return null; // out of this round: nothing to control
 
-  const cooldown = you?.dashCooldownMs ?? 0;
-  const ready = cooldown <= 0;
-  const progress = 1 - Math.min(1, cooldown / Math.max(1, you?.dashCooldownTotalMs ?? 3000));
   const base = stick.active ? stick : { ...restingBase(), kx: 0, ky: 0 };
 
   return (
@@ -121,32 +117,43 @@ export function TouchControls() {
         </div>
       </div>
 
-      <button
-        className={`dash-btn dash-btn--art${ready ? " dash-btn--ready" : ""}`}
-        style={{ ["--cool" as string]: `${progress * 360}deg` }}
-        onPointerDown={(e) => {
-          e.preventDefault();
-          if (dashMode === "auto" || dashPointer.current !== null) return;
-          dashPointer.current = e.pointerId;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          if (ready) vibrate(18);
-          inputController.requestDash();
-        }}
-        onPointerUp={(e) => {
-          if (dashPointer.current !== e.pointerId) return;
-          dashPointer.current = null;
-        }}
-        onPointerCancel={() => { dashPointer.current = null; }}
-        onLostPointerCapture={() => { dashPointer.current = null; }}
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.repeat && dashMode === "manual") inputController.requestDash(); }}
-        aria-disabled={dashMode === "auto"}
-        aria-label={dashMode === "auto" ? (ready ? "Auto dash ready" : "Auto dash recharging") : ready ? "Press to dash" : "Dash recharging"}
-      >
-        {/* The DASH art; while recharging, a dark sweep shows what's left, with the seconds */}
-        {!ready && <span className="dash-btn__cool" aria-hidden="true" />}
-        {!ready && <span className="dash-btn__time">{(cooldown / 1000).toFixed(1)}</span>}
-        {dashMode === "auto" && <span className="dash-btn__mode">AUTO</span>}
-      </button>
+      {dashMode === "manual" && (
+        <DashButton cooldown={you?.dashCooldownMs ?? 0} total={you?.dashCooldownTotalMs ?? 3000} />
+      )}
     </div>
+  );
+}
+
+function DashButton({ cooldown, total }: { cooldown: number; total: number }) {
+  const dashPointer = useRef<number | null>(null);
+  const ready = cooldown <= 0;
+  const progress = 1 - Math.min(1, cooldown / Math.max(1, total));
+
+  return (
+    <button
+      data-rive-cue={ready ? "dash-ready" : undefined}
+      className={`dash-btn dash-btn--art${ready ? " dash-btn--ready" : ""}`}
+      style={{ ["--cool" as string]: `${progress * 360}deg` }}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        if (dashPointer.current !== null) return;
+        dashPointer.current = e.pointerId;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        if (ready) vibrate(18);
+        inputController.requestDash();
+      }}
+      onPointerUp={(e) => {
+        if (dashPointer.current !== e.pointerId) return;
+        dashPointer.current = null;
+      }}
+      onPointerCancel={() => { dashPointer.current = null; }}
+      onLostPointerCapture={() => { dashPointer.current = null; }}
+      onKeyDown={(e) => { if (e.key === "Enter" && !e.repeat) inputController.requestDash(); }}
+      aria-label={ready ? "Press to dash" : "Dash recharging"}
+    >
+      {/* The DASH art; while recharging, a dark sweep shows what's left, with the seconds */}
+      {!ready && <span className="dash-btn__cool" aria-hidden="true" />}
+      {!ready && <span className="dash-btn__time">{(cooldown / 1000).toFixed(1)}</span>}
+    </button>
   );
 }

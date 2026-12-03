@@ -1,7 +1,9 @@
+import { AdaptiveResolution } from "../game/AdaptiveResolution";
 import { useStepView, finishStep } from "./onboardingAnalytics";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import type { Mesh } from "three";
+import { CanvasTexture, PlaneGeometry, SRGBColorSpace, Shape, type Group, type Mesh } from "three";
+import { playRive, readRiveSample, sampleRiveTrack, type RiveSample } from "../game/riveMotion";
 import { lerpAngle } from "@mini-sumo/shared";
 import { createBody, DEFAULT_CONFIG, tryDash, type SimBody } from "@mini-sumo/sim";
 import { settingsStore, touchControlsEnabled } from "../settings";
@@ -14,20 +16,35 @@ import { Callouts } from "../game/Callouts";
 import { dustBus, hitStop, lastDashAt, lastHitAt, lastHit, slowMo, timeScale } from "../game/effectsBus";
 import { practiceDash, practiceImpact, practiceSuccess } from "../game/practiceEffects";
 import { useStore } from "../store";
-import { stepPracticeBodies } from "../game/practicePhysics";
+import { useMediaQuery } from "../useMediaQuery";
+import { PRACTICE_PATROL_RADIUS, steerPracticeOpponent, stepPracticeBodies } from "../game/practicePhysics";
+import { GreenArtButton } from "./ArtButtons";
 import { Dialog } from "./Dialog";
 import { PandaCoach } from "./PandaCoach";
 import { DashModeChoice } from "./DashModeChoice";
 import { dashFeel } from "../game/dashFeel";
 
 const KEYS: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+const MOVE_TARGET = { x: 1, z: 1.5, radius: 0.85 };
+
+const GUIDE_WIDTH = 0.40;
+const GUIDE_SPACING = 0.40;
+const MAX_GUIDE_ARROWS = Math.ceil((DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance) * 2 / GUIDE_SPACING);
+const GUIDE_SLOTS = Array.from({ length: MAX_GUIDE_ARROWS }, (_, index) => index);
+
+const guideArrow = new Shape()
+  .moveTo(-0.43, -0.13).lineTo(0.04, -0.13).lineTo(0.04, -0.32)
+  .lineTo(0.55, 0).lineTo(0.04, 0.32).lineTo(0.04, 0.13)
+  .lineTo(-0.43, 0.13).closePath();
+
 interface Practice {
   me: SimBody; opponent: SimBody; keys: Set<string>; touch: { x: number; y: number };
-  time: number; moved: number; aimedDash: boolean; hitTarget: boolean; step: number; done: boolean;
+  time: number; moved: number; aimedDash: boolean; hitTarget: boolean; step: number; done: boolean; falls: number;
 }
 function reset(p: Practice, step: number) {
-  p.me = createBody("tutorial-you", step === 2 ? 1.5 : -1.5, 0, 0);
-  p.opponent = createBody("tutorial-coach", step === 2 ? 4.5 : 1.5, 0, Math.PI);
+  Object.assign(p.me, createBody("tutorial-you", step === 2 ? 1.5 : -1.5, 0, 0));
+  Object.assign(p.opponent, createBody("tutorial-coach", step === 2 ? PRACTICE_PATROL_RADIUS : 1.5, 0, Math.PI));
+  if (p.step !== step) p.falls = 0;
   p.moved = 0; p.aimedDash = false; p.hitTarget = false; p.keys.clear(); p.touch = { x: 0, y: 0 }; p.done = false; p.step = step;
   for (const id of [p.me.id, p.opponent.id]) { lastDashAt.delete(id); lastHitAt.delete(id); lastHit.delete(id); }
 }
@@ -84,17 +101,108 @@ function Wrestler({ body, color, p }: { body: SimBody; color: string; p: Practic
   return <SumoModel parts={parts} color={color} />;
 }
 
-function PracticeScene({ p, complete, feedback }: { p: Practice; complete: () => void; feedback: (text: string) => void }) {
-  const marker = useRef<Mesh>(null);
+function MovementGuide({ p }: { p: Practice }) {
+  const arrow = useRef<Group>(null);
+  const arrows = useRef<(Mesh | null)[]>([]);
+  const cells = useMemo(() => [44, 83, 122].map((center) => {
+    const geometry = new PlaneGeometry(GUIDE_WIDTH, 0.87);
+    const uv = geometry.attributes.uv!;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (center + (uv.getX(i) - 0.5) * 39) / 174);
+    return geometry;
+  }), []);
+
+  useEffect(() => () => cells.forEach((cell) => cell.dispose()), [cells]);
+  const target = useRef<Group>(null);
+  const targetMotion = useRef<RiveSample[]>([]);
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [texture, setTexture] = useState<CanvasTexture | null>(null);
+
+  useEffect(() => {
+    if (!reduceMotion) void sampleRiveTrack("Interface Cue", "Cue", 0.4, 24).then((track) => { targetMotion.current = track; }).catch(() => {});
+    const canvas = document.createElement("canvas");
+    canvas.width = 174;
+    canvas.height = 84;
+    const guideTexture = new CanvasTexture(canvas);
+    guideTexture.colorSpace = SRGBColorSpace;
+    let ready = false;
+    const stop = playRive("Tutorial Guide", {
+      canvas,
+      loop: true,
+      still: reduceMotion,
+      update() {
+        guideTexture.needsUpdate = true;
+        if (!ready) {
+          ready = true;
+          setTexture(guideTexture);
+        }
+      },
+    });
+    return () => { stop(); guideTexture.dispose(); };
+  }, [reduceMotion]);
+
+  useFrame(({ clock }) => {
+    const targetCue = !p.done && !reduceMotion ? readRiveSample(targetMotion.current, (clock.elapsedTime % 1.65) / 0.4) : undefined;
+    target.current?.scale.setScalar(targetCue?.scale ?? 1);
+    const guide = arrow.current;
+    if (!guide) return;
+    const marker = p.step === 0;
+    const dx = (marker ? MOVE_TARGET.x : p.opponent.x) - p.me.x;
+    const dz = (marker ? MOVE_TARGET.z : p.opponent.y) - p.me.y;
+    const distance = Math.hypot(dx, dz);
+    const start = 1.10;
+    const end = distance - (marker ? MOVE_TARGET.radius + 0.10 : 1.10);
+    const gap = end - start;
+    guide.visible = !p.done && gap >= GUIDE_WIDTH;
+    if (!guide.visible) return;
+
+    guide.position.set(p.me.x, 0.075, p.me.y);
+    guide.rotation.y = -Math.atan2(dz, dx);
+    const count = Math.min(MAX_GUIDE_ARROWS, 1 + Math.floor((gap - GUIDE_WIDTH + 1e-6) / GUIDE_SPACING));
+    const spacing = count > 1 ? (gap - GUIDE_WIDTH) / (count - 1) : 0;
+    const first = start + (count > 1 ? GUIDE_WIDTH : gap) / 2;
+    arrows.current.forEach((mesh, index) => {
+      if (!mesh) return;
+      mesh.visible = index < count;
+      if (mesh.visible) mesh.position.x = first + index * spacing;
+    });
+  });
+
+  return <>
+    {p.step === 0 && <group ref={target} position={[MOVE_TARGET.x, 0.06, MOVE_TARGET.z]} rotation-x={-Math.PI / 2}>
+      <mesh>
+        <circleGeometry args={[MOVE_TARGET.radius, 36]} />
+        <meshBasicMaterial color="#b4e5ff" />
+      </mesh>
+      <mesh position-z={0.005}>
+        <ringGeometry args={[0.59, MOVE_TARGET.radius, 36]} />
+        <meshBasicMaterial color="#105d9d" />
+      </mesh>
+    </group>}
+    <group ref={arrow} visible={false}>
+      {GUIDE_SLOTS.map((index) => texture ? (
+        <mesh key={`rive-${index}`} ref={(mesh) => { arrows.current[index] = mesh; }} rotation-x={-Math.PI / 2} geometry={cells[index % cells.length]} visible={false}>
+          <meshBasicMaterial map={texture} color="#ffffff" transparent alphaTest={0.02} depthWrite={false} />
+        </mesh>
+      ) : (
+        <mesh key={`fallback-${index}`} ref={(mesh) => { arrows.current[index] = mesh; }} rotation-x={-Math.PI / 2} scale={0.37} visible={false}>
+          <shapeGeometry args={[guideArrow]} />
+          <meshBasicMaterial color="#105d9d" />
+        </mesh>
+      ))}
+    </group>
+  </>;
+}
+
+function PracticeScene({ p, complete, fall, feedback }: { p: Practice; complete: () => void; fall: (skipped: boolean) => void; feedback: (text: string) => void }) {
   const lastImpact = useRef(-Infinity);
   const lastTrail = useRef(0);
-  useFrame(({ clock }, delta) => {
+  useFrame((_, delta) => {
     if (document.hidden) return;
-    if (marker.current) marker.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.1);
     if (performance.now() < hitStop.until) return;
     const dt = Math.min(delta, 1 / 30) * timeScale();
     const v = vector(p);
     p.me.inputX = p.done ? 0 : v.x; p.me.inputY = p.done ? 0 : v.y;
+    if (p.step === 2) steerPracticeOpponent(p.opponent, p.done || performance.now() - lastImpact.current < 420);
     const beforeX = p.me.x, beforeY = p.me.y;
     p.time = stepPracticeBodies(p.me, p.step > 0 ? p.opponent : null, dt, p.time, DEFAULT_CONFIG, (hit) => {
       if (p.aimedDash && p.time < p.me.dashEndsAt + 100 && hit.strength > 2) p.hitTarget = true;
@@ -108,22 +216,29 @@ function PracticeScene({ p, complete, feedback }: { p: Practice; complete: () =>
       lastTrail.current = p.time;
       dustBus.emit({ x: p.me.x, y: p.me.y, count: 3, speed: 0.8 });
     }
-    const goal = p.step === 0 ? Math.hypot(p.me.x - 1, p.me.y - 1.5) < 0.85 : p.step === 1 ? p.hitTarget : Math.hypot(p.opponent.x, p.opponent.y) > DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance;
+    const goal = p.step === 0 ? Math.hypot(p.me.x - MOVE_TARGET.x, p.me.y - MOVE_TARGET.z) < MOVE_TARGET.radius : p.step === 1 ? p.hitTarget : Math.hypot(p.opponent.x, p.opponent.y) > DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance;
+    if (!p.done && Math.hypot(p.me.x, p.me.y) > DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance) {
+      if (p.step === 2) {
+        p.falls += 1;
+        const skipped = p.falls >= 2;
+        if (skipped) p.done = true;
+        else reset(p, p.step);
+        fall(skipped);
+      } else {
+        reset(p, p.step);
+        feedback("Stay inside the straw rope! No penalty here — try again.");
+      }
+      return;
+    }
     if (!p.done && goal) {
       p.done = true;
       practiceSuccess(p.step === 2 ? p.opponent.x : p.me.x, p.step === 2 ? p.opponent.y : p.me.y, p.step === 2);
       complete();
     }
-    if (!p.done && Math.hypot(p.me.x, p.me.y) > DEFAULT_CONFIG.arenaRadius + DEFAULT_CONFIG.eliminationTolerance) {
-      Object.assign(p.me, createBody("tutorial-you", p.step === 2 ? 1.5 : -1.5, 0));
-      Object.assign(p.opponent, createBody("tutorial-coach", p.step === 2 ? 4.5 : 1.5, 0, Math.PI));
-      p.hitTarget = false; p.aimedDash = false;
-      feedback("Stay inside the straw rope! No penalty here â€” try again.");
-    }
   });
   return <>
     <Arena theme={themeFor("training")} />
-    {p.step === 0 && <mesh ref={marker} position={[1, 0.06, 1.5]} rotation-x={-Math.PI / 2}><ringGeometry args={[0.55, 0.72, 32]} /><meshBasicMaterial color="#ffb52e" transparent opacity={0.85} depthWrite={false} /></mesh>}
+    <MovementGuide p={p} />
     <Wrestler body={p.me} color="#E2443A" p={p} />
     {p.step > 0 && <Wrestler body={p.opponent} color="#3D7FE0" p={p} />}
     <Effects /><Callouts />
@@ -135,9 +250,10 @@ export function Tutorial() {
   const [done, setDone] = useState(false);
   const [coachMessage, setCoachMessage] = useState("");
   const [completionOpen, setCompletionOpen] = useState(false);
+  const [skipped, setSkipped] = useState(false);
   const settings = useStore(settingsStore);
   const touch = touchControlsEnabled(settings.touchControls);
-  const p = useMemo<Practice>(() => ({ me: createBody("tutorial-you", -1.5, 0), opponent: createBody("tutorial-coach", 1.5, 0, Math.PI), keys: new Set(), touch: { x: 0, y: 0 }, time: 0, moved: 0, aimedDash: false, hitTarget: false, step: 0, done: false }), []);
+  const p = useMemo<Practice>(() => ({ me: createBody("tutorial-you", -1.5, 0), opponent: createBody("tutorial-coach", 1.5, 0, Math.PI), keys: new Set(), touch: { x: 0, y: 0 }, time: 0, moved: 0, aimedDash: false, hitTarget: false, step: 0, done: false, falls: 0 }), []);
   const stick = useRef<number | null>(null);
   const dashPointer = useRef<number | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -148,16 +264,16 @@ export function Tutorial() {
   }, [p]);
   useEffect(() => {
     if (!done || step !== 2) return;
-    const timer = window.setTimeout(() => setCompletionOpen(true), 1800);
+    const timer = window.setTimeout(() => setCompletionOpen(true), skipped ? 850 : 1800);
     return () => window.clearTimeout(timer);
-  }, [done, step]);
+  }, [done, step, skipped]);
   const begin = () => requestPracticeDash(p);
   useStepView("practice_" + step);
-  const changeStep = (next: number) => { finishStep("practice_" + step, !done && next === 3 ? "skipped" : "completed"); reset(p, next); setCoachMessage(""); setDone(false); setStep(next); setKnob({ x: 0, y: 0 }); };
+  const changeStep = (next: number) => { finishStep("practice_" + step, next === 3 && (!done || skipped) ? "skipped" : "completed"); reset(p, next); setCoachMessage(""); setDone(false); setStep(next); setKnob({ x: 0, y: 0 }); };
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      if (e.code in KEYS) { e.preventDefault(); p.keys.add(e.code); }
+      if (e.code in KEYS) { e.preventDefault(); if (!e.repeat) p.keys.add(e.code); }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) begin(); }
     };
     const up = (e: KeyboardEvent) => { p.keys.delete(e.code); };
@@ -176,25 +292,47 @@ export function Tutorial() {
     setCompletionOpen(false);
     changeStep(3);
   };
-  const titles = ["Follow the golden marker", "Land your first dash", "Push them out!", "Choose your dash style"];
-  const descriptions = [touch ? "Hi! I'm your panda coach. Drag the joystick and bring the red wrestler to the golden circle!" : "Hi! I'm your panda coach. Use WASD or arrows to bring the red wrestler to the golden circle!", touch ? "Face our blue partner with the joystick, then tap DASH to hit them!" : "Face our blue partner with WASD or arrows, then press Space to hit them!", "Now finish the move! Push or dash the blue wrestler past the straw rope. Stay inside yourself!", "Nice work! How would you like to dash? You can change this anytime in Settings."];
+  const persian = import.meta.env.VITE_STORE === "bazaar" || import.meta.env.VITE_STORE === "myket";
+  const practiceMore = persian ? "بیشتر تمرین کن تا دفعهٔ بعد پیروز بشی." : "Practise a bit more and try for a win next time.";
+  const onRingOut = (skip: boolean) => {
+    stick.current = null;
+    dashPointer.current = null;
+    setKnob({ x: 0, y: 0 });
+    if (skip) {
+      setSkipped(true);
+      setDone(true);
+    } else {
+      setCoachMessage(persian ? "یه فرصت دیگه داری. دوباره امتحان کن!" : "You have one more try!");
+    }
+  };
+  const titles = [persian ? "به دایرهٔ آبی برو" : "Reach the blue circle", "Land your first dash", "Push them out!", "Choose your dash style"];
+  const descriptions = [persian
+    ? touch ? "با دستهٔ حرکت، فلش رو تا دایرهٔ آبی دنبال کن." : "با کلیدهای جهت، فلش رو تا دایرهٔ آبی دنبال کن."
+    : touch ? "Use the joystick to follow the arrow to the blue circle." : "Use the arrow keys to follow the arrow to the blue circle.", persian ? (touch ? "فلش‌ها رو تا حریف آبی دنبال کن و دکمهٔ حمله رو بزن." : "فلش‌ها رو تا حریف آبی دنبال کن و با کلید فاصله حمله کن.") : (touch ? "Follow the arrows to the blue wrestler, then tap DASH." : "Follow the arrows to the blue wrestler, then press Space to dash."), persian ? "فلش‌ها رو تا حریف دنبال کن و از طناب بیرونش بنداز." : "Follow the arrows to the blue wrestler and push them past the rope.", "Nice work! How would you like to dash? You can change this anytime in Settings."];
   const pose = done || step === 3 ? "cheer" : step === 0 ? "welcome" : "aim";
   const successMessage = ["Perfect footwork! Let's try a dash.", "Great hit! Feel that impact? Now let's win a bout.", "Ring out! You're ready for your first match."][step];
-  return <section className="tutorial" aria-label="Learn to play Mini Sumo">
+  return <section className="tutorial" aria-label="Learn to play Mini Sumo" onContextMenu={(e) => e.preventDefault()}>
     {step < 3 && <div className="tutorial__arena">
-      <Canvas camera={{ fov: 48, position: [0, 16, 15] }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)} dpr={[1, 1.5]}>
+      <Canvas camera={{ fov: 48, position: [0, 16, 15] }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)} dpr={[1, 1.5]} gl={{ antialias: !touch }}>
+        {touch && <AdaptiveResolution />}
         <color attach="background" args={["#90cce9"]} /><hemisphereLight args={["#fff5df", "#6d4c2f", 2]} /><directionalLight position={[4, 10, 5]} intensity={2} />
-        <PracticeScene key={step} p={p} complete={() => setDone(true)} feedback={setCoachMessage} />
+        <PracticeScene key={step} p={p} complete={() => setDone(true)} fall={onRingOut} feedback={setCoachMessage} />
         <CameraRig orbit={false} />
       </Canvas>
     </div>}
     {step < 3 && <div className="tutorial__card">
       <div className="tutorial__guides"><PandaCoach key={pose} className={`tutorial__panda tutorial__panda--${pose}`} pose={done ? "celebrate" : step === 0 ? "ready" : step === 1 ? "reach" : "kick"} /></div>
-      <div className="tutorial__copy"><span className="tutorial__step">{step < 3 ? `PANDA COACH Â· ${step + 1} / 3` : "READY TO PLAY"}</span><h2>{titles[step]}</h2><p aria-live="polite">{done ? successMessage : coachMessage || descriptions[step]}</p></div>
+      <div className="tutorial__copy">
+        <span className="tutorial__step">{persian
+          ? `مربی پاندا · مرحلهٔ ${(step + 1).toLocaleString("fa-IR")} از ۳`
+          : `PANDA COACH · ${step + 1} / 3`}</span>
+        <h2>{titles[step]}</h2>
+        <p aria-live="polite">{skipped ? practiceMore : done ? successMessage : coachMessage || descriptions[step]}</p>
+      </div>
     </div>}
-    {completionOpen && <Dialog title="Training complete!" className="tutorial-success" variant="sub" hideClose dismissible={false} onClose={chooseDashMode} footer={<button className="art art--great" autoFocus onClick={chooseDashMode} aria-label="Great! Let's play"><img src={`${import.meta.env.BASE_URL}ui/btn-great.webp`} alt="" draggable={false} /></button>}>
+    {completionOpen && <Dialog title={skipped ? (persian ? "ادامهٔ آموزش" : "Continue training") : "Training complete!"} className="tutorial-success" variant="sub" hideClose dismissible={false} onClose={chooseDashMode} footer={skipped ? <GreenArtButton label="CONTINUE" autoFocus onClick={chooseDashMode} /> : <button className="art art--great" autoFocus onClick={chooseDashMode} aria-label="Great! Let's play"><img src={`${import.meta.env.BASE_URL}ui/btn-great.webp`} alt="" draggable={false} /></button>}>
       <PandaCoach className="tutorial-success__panda" pose="celebrate" />
-      <p>You've mastered the basics! Step into the ring and put your skills to the test against real opponents.</p>
+      <p>{skipped ? practiceMore : "You've mastered the basics! Step into the ring and put your skills to the test against real opponents."}</p>
     </Dialog>}
     {step === 3 && <Dialog title="Choose your dash" className="tutorial-dash-choice" variant="sub" hideClose dismissible={false} onClose={() => undefined} footer={<DashModeChoice value={settings.dashMode} onChange={finish} />}>
       <PandaCoach className="tutorial-success__panda" pose="present" />

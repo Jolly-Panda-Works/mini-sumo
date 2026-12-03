@@ -1,4 +1,5 @@
 import { Icon } from "./Icon";
+import { persian } from "../locale";
 
 /**
  * Short coin amounts for tight spots: 950, 1k, 1.2k, 12k, 1.5M (one decimal, dropped when
@@ -8,6 +9,10 @@ export function compactCoins(amount: number): string {
   const n = Math.abs(amount);
   const sign = amount < 0 ? "-" : "";
   const short = (value: number, unit: string) => `${sign}${(Math.floor(value * 10) / 10).toFixed(1).replace(/\.0$/, "")}${unit}`;
+  if (persian) {
+    if (n >= 1_000_000) return short(n / 1_000_000, " میلیون").replace(".", "٫");
+    if (n >= 1_000) return short(n / 1_000, " هزار").replace(".", "٫");
+  }
   if (n >= 1_000_000) return short(n / 1_000_000, "M");
   if (n >= 1_000) return short(n / 1_000, "k");
   return `${sign}${n}`;

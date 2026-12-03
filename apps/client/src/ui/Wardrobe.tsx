@@ -457,7 +457,7 @@ export function Wardrobe() {
         bodyClassName={`wardrobe__body${sideTabs ? " wardrobe__body--side-tabs" : ""}`}
         aside={sideTabs ? tabs : undefined}
       >
-        <div className="wardrobe__preview" aria-hidden="true">
+        <div className="wardrobe__preview" data-rive-cue={reaction ? String(reaction.at) : undefined} aria-hidden="true">
           <Canvas shadows dpr={[1, 2]} camera={{ fov: 32, position: [0, 0.98, 2.6] }}>
             <PreviewCamera focus={tab.category} />
             <hemisphereLight args={["#F4F7FF", "#7B6A5A", 1.2]} />

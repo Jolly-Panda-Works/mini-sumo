@@ -135,13 +135,6 @@ ENTER ROOKIE|ورود به میدان تازه‌کارها
 Earned (recent)|دریافتی‌های اخیر
 Easy|آسان
 Edit name|ویرایش نام
-Username|نام کاربری
-Save username|ذخیرهٔ نام کاربری
-Use 3 to 16 character|از ۳ تا ۱۶ کاراکتر استفاده کن
-Enter a valid username of 3 to 16 characters.|یک نام کاربری معتبر با ۳ تا ۱۶ کاراکتر وارد کن.
-This username is already taken.|این نام کاربری قبلاً گرفته شده است.
-Choose a valid username.|یک نام کاربری معتبر انتخاب کن.
-Couldn't save the username.|نام کاربری ذخیره نشد.
 Email|ایمیل
 Enjoying Mini Sumo? Tell us what you think in Cafe Bazaar.|از مینی سومو لذت می‌بری؟ نظرت را در بازار بنویس.
 Enter|ورود
@@ -152,18 +145,6 @@ Error|خطا
 Every win brings Sumo Coins, and the next arena closer.|با هر برد، سکه می‌گیری و به میدان بعدی نزدیک‌تر می‌شوی.
 FINISH|پایان
 Face|چهره
-Mask|ماسک
-No mask|بدون ماسک
-Lion|شیر
-Panda|پاندا
-Tiger|ببر
-Leopard|پلنگ
-Monkey|میمون
-Bear|خرس
-Dwarf bear|خرس کوتوله
-Red panda|پاندای سرخ
-Elephant|فیل
-Rhino|کرگدن
 Face our blue partner with WASD or arrows, then press Space to hit them!|با کلیدهای WASD یا جهت‌ها رو به حریف آبی بایست و با فاصله حمله کن!
 Face our blue partner with the joystick, then tap DASH to hit them!|با دستهٔ حرکت رو به حریف آبی بایست و دکمهٔ حمله را بزن!
 Final stretch: your dash recharges faster!|لحظه‌های پایانی: حمله‌ات سریع‌تر آماده می‌شود!
@@ -210,6 +191,10 @@ In a lobby|در اتاق انتظار
 In lobby|در اتاق انتظار
 In match|در مسابقه
 In the ring|در میدان
+KEEP WATCHING|ادامهٔ تماشا
+Match in progress|مسابقه ادامه دارد
+Place undecided|رتبه هنوز مشخص نیست
+Your placement|رتبهٔ تو
 Invite a friend|دعوت دوست
 Invite a friend (needs the game server)|دعوت دوست (نیازمند اتصال به سرور)
 Invite friends|دعوت دوستان
@@ -217,6 +202,7 @@ Invite friends, add bots, start when you're ready.|دوستان را دعوت ک
 Invite link copied|پیوند دعوت کپی شد
 Invite sent to|دعوت ارسال شد برای
 Invited|دعوت‌شده
+Connect to the game server to play a match.|برای بازی به سرور وصل شو.
 Inviting friends works when the game is connected to the server. Check your internet connection; bots will fill the empty seats.|دعوت دوستان به اتصال سرور نیاز دارد. اینترنت را بررسی کن؛ ربات‌ها جای خالی را پر می‌کنند.
 Iron Body|بدن آهنین
 It's a draw!|مساوی شد!
@@ -233,7 +219,7 @@ Learn to play Mini Sumo|آموزش بازی مینی سومو
 Leave|خروج
 Leave match|خروج از مسابقه
 Leave the match?|از مسابقه خارج می‌شوی؟
-Leave with × before the bout starts to get your entry back.|قبل از شروع مسابقه با × خارج شو تا ورودی‌ات برگردد.
+Close this window before the match starts to get your entry fee back.|قبل از شروع، این پنجره رو ببند تا سکهٔ ورودی‌ات برگرده.
 Left|خارج شد
 Left before the bout started|پیش از شروع مسابقه خارج شد
 Let's play! Your first Rookie bout is a free one-on-one against a gentle bot. Your coach has your back — push your partner out!|بازی کنیم! اولین مسابقهٔ تازه‌کارها رایگان و دونفره با یک ربات آسان است. مربی هوایت را دارد؛ حریف را بیرون بینداز!
@@ -323,12 +309,6 @@ Profile:|پروفایل:
 Progress restored from|پیشرفت بازیابی شد از
 Progress to the next level|پیشرفت تا سطح بعد
 Purchase failed|خرید ناموفق بود
-Remove between-match ads|حذف تبلیغات بین مسابقه‌ها
-Ad break|وقفهٔ تبلیغاتی
-WATCH|تماشا
-SOON|به‌زودی
-OWNED|خریداری‌شده
-No ad right now. Try again later.|فعلاً تبلیغی در دسترس نیست. بعداً دوباره تلاش کن.
 Push them out!|بیرونشان بینداز!
 READY TO PLAY|آمادهٔ بازی
 RING OUT!|بیرون از میدان!
@@ -341,6 +321,7 @@ Rematch|بازی دوباره
 Remove|حذف
 Remove friend|حذف دوست
 Remove friend?|دوست حذف شود؟
+Replay tutorial|تکرار آموزش
 Requests|درخواست‌ها
 Retry|تلاش دوباره
 Return home|بازگشت به خانه
@@ -620,7 +601,28 @@ Silver chest|صندوق نقره‌ای
 Wooden chest|صندوق چوبی
 % fee. Draws and bouts that never start are refunded.|درصد کارمزد می‌گیرد. مسابقه‌های مساوی یا شروع‌نشده بازپرداخت می‌شوند.
 %|٪
-· MIT License|· مجوز MIT
+· MIT License|· مجوز ام‌آی‌تی
+This guided bout is already completed or not unlocked yet.|این مسابقهٔ آموزشی قبلاً انجام شده یا هنوز باز نشده است.
+Finish your first guided bout first.|اول مسابقهٔ آموزشی اولت را تمام کن.
+Google Play|گوگل پلی
+Connected to Google Play: log out|متصل به گوگل پلی؛ خروج
+Sign in with Google Play|ورود با گوگل پلی
+dash|حمله
+settings|تنظیمات
+W|بالا
+A|چپ
+S|پایین
+D|راست
+H|اچ
+Esc|گریز
+Usef Farahmand|یوسف فرهمند
+www.useffarahmand.com|وب‌سایت سازنده
+Training win|برد در تمرین
+Training bout|مسابقهٔ تمرینی
+Bout reward + first bout of the day|پاداش مسابقه و اولین بازی روز
+Your player account couldn't be verified. Restart the game and try again.|حساب بازیکن تأیید نشد. بازی را دوباره باز کن و تلاش کن.
+You are already in this room on another screen.|از دستگاه یا پنجرهٔ دیگری در این اتاق هستی.
+Paid arenas need a player account.|برای ورود به میدان پولی به حساب بازیکن نیاز داری.
 `;
 
 export const fa: Record<string, string> = Object.fromEntries(entries.trim().split('\n').map(line => {

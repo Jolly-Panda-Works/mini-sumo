@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { settingsStore, touchControlsEnabled } from "../settings";
 import { useStore } from "../store";
 import { uiStore } from "../uiStore";
+import { persian } from "../locale";
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -41,7 +42,7 @@ export function useHotkey(keys: readonly string[], action: () => void, enabled =
 export function KeyCap({ children }: { children: string }) {
   return (
     <kbd className="keycap" aria-hidden="true">
-      {children}
+      {persian && children === "Enter" ? "ورود" : children}
     </kbd>
   );
 }

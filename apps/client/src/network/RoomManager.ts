@@ -19,20 +19,18 @@ import {
   type Appearance,
   type RoomClosedPayload,
 } from "@mini-sumo/shared";
+import { botName } from "../locale";
 import { settingsStore } from "../settings";
 import { wrapColyseusRoom, type GameConnection } from "./connection";
-import { LocalConnection, type LocalRoomOptions } from "./LocalConnection";
 import { detectNetworkMode, networkStore, probeServer, serverConfigured } from "./networkMode";
 import { syncProfile, usernamePolicy } from "./profileSync";
 import { accountToken, economyStore, ensureAccount, initLocalEconomy, loadEconomy, refreshProfile, setLastResult } from "./economyClient";
-import { localEconomy } from "./localEconomy";
 
 /** Hits closer together than this (ms) by the same wrestler count as a combo. */
 const COMBO_GAP_MS = 1800;
 
 /** Your level, shown to everyone in the match. */
 const myLevel = () => economyStore.get().profile?.level.level ?? 1;
-import { botLevelForArena } from "@mini-sumo/shared";
 import { audio } from "../audio/AudioManager";
 import { resolveServerUrl } from "../config";
 import {
@@ -171,7 +169,7 @@ class RoomManager {
   constructor() {
     this.modeReady = detectNetworkMode(this.serverUrl).then((mode) => {
       networkStore.set({ mode });
-      if (mode === "offline") console.info("[mini-sumo] No server: rooms run on this device.");
+      if (mode === "offline") console.info("[mini-sumo] No server: matches are unavailable until the connection returns.");
       else void loadEconomy().then(() => syncProfile());
       if (mode === "offline") initLocalEconomy();
       this.watchServer();
@@ -234,7 +232,7 @@ class RoomManager {
     return this._room?.sessionId ?? "";
   }
 
-  /** Free training arena: quick match, bots fill in (offline: a local bot room). */
+  /** Free training arena: quick match, with server-controlled bots. */
   quickPlay(name: string): Promise<boolean> {
     return this.enterArena("training", name);
   }
@@ -277,34 +275,17 @@ class RoomManager {
   private async joinArena(arenaId: string, name: string): Promise<boolean> {
     const appearance = settingsStore.get().appearance;
     await this.modeReady;
-    // Training uses the player's difficulty; other arenas pick one at random for their tier.
-    const botLevel = arenaId === "training" ? settingsStore.get().botLevel : botLevelForArena(arenaId);
-    if (this.offline) {
-      if (sessionStore.get().status === "connecting") return false;
-      let entry;
-      try {
-        entry = localEconomy.payEntry(arenaId);
-      } catch (error) {
-        sessionStore.update({ error: error instanceof Error ? error.message : "You can't enter this arena yet." });
-        return false;
-      }
-      void refreshProfile();
-      return this.connect(
-        () => Promise.reject(new Error("offline")),
-        { name, appearance, isPrivate: false, maxPlayers: 4, botLevel, arenaId, entry, level: myLevel() },
-      );
-    }
+    const botLevel = settingsStore.get().botLevel;
     const options: JoinOptions = { name, usernamePolicy, private: false, maxPlayers: 4, appearance, arenaId, botLevel: arenaId === "training" ? botLevel : undefined, level: myLevel() };
     return this.connect(
       async () => {
         options.authToken = await this.authToken();
         return wrapColyseusRoom(await this.client.joinOrCreate(ROOM_NAME, options));
       },
-      arenaId === "training" ? { name, appearance, isPrivate: false, maxPlayers: 4, botLevel, level: myLevel() } : undefined,
     );
   }
 
-  /** Always an isolated bot room, online or offline; no entry charge for these two lessons. */
+  /** An isolated server bot room with no entry charge. */
   enterIntroArena(round: 1 | 2) {
     return this.attemptEntry("rookie", "onboarding", round, () => this.joinIntroArena(round));
   }
@@ -312,8 +293,8 @@ class RoomManager {
   private async joinIntroArena(introRound: 1 | 2): Promise<boolean> {
     await this.modeReady;
     const { name, appearance } = settingsStore.get();
-    const local: LocalRoomOptions = { name, appearance, isPrivate: false, maxPlayers: INTRO_PLAYERS[introRound], botLevel: "easy", arenaId: "rookie", introRound, level: myLevel() };
-    return this.connect(async () => wrapColyseusRoom(await this.client.create(ROOM_NAME, { ...local, usernamePolicy, authToken: await this.authToken() })), local);
+    const options: JoinOptions = { name, appearance, private: false, maxPlayers: INTRO_PLAYERS[introRound], botLevel: "easy", arenaId: "rookie", introRound, level: myLevel() };
+    return this.connect(async () => wrapColyseusRoom(await this.client.create(ROOM_NAME, { ...options, usernamePolicy, authToken: await this.authToken() })));
   }
 
   /** Guest token for the economy (created on first online use). */
@@ -340,7 +321,6 @@ class RoomManager {
         options.authToken = await this.authToken();
         return wrapColyseusRoom(await this.client.create(ROOM_NAME, options));
       },
-      { name, appearance, isPrivate: true, maxPlayers, botLevel, level: myLevel() },
     );
   }
 
@@ -393,7 +373,6 @@ class RoomManager {
   private dashPressed: { x: number; y: number } | null = null;
 
   sendInput(x: number, y: number): void {
-    this.localInput = { x, y };
     this._room?.send(ClientMessage.Input, { x, y });
   }
 
@@ -443,10 +422,6 @@ class RoomManager {
 
   // ------------------------------------------------------------------ internals
 
-  /**
-   * Joins online, or creates a local bot room when offline. If the server turns out to be
-   * unreachable while joining and an offline fallback is possible, switches to offline mode.
-   */
   /** A link that opens the game and joins this private room. */
   inviteLink(): string {
     const roomId = sessionStore.get().roomId;
@@ -485,29 +460,28 @@ class RoomManager {
     }
   }
 
-  private async connect(join: () => Promise<GameConnection>, offlineRoom?: LocalRoomOptions): Promise<boolean> {
+  private async connect(join: () => Promise<GameConnection>): Promise<boolean> {
     if (sessionStore.get().status === "connecting") return false;
     if (this._room) await this.leave();
     sessionStore.update({ status: "connecting", error: null });
     await this.modeReady;
 
-    if (this.offline && offlineRoom) {
-      this.attach(new LocalConnection(offlineRoom));
-      return true;
+    if (this.offline) {
+      sessionStore.update({ status: "idle", error: "Connect to the game server to play a match." });
+      return false;
     }
     try {
       this.attach(await join());
       return true;
     } catch (error) {
       console.error("[mini-sumo] join failed", error);
-      if (offlineRoom && isUnreachable(error) && String(import.meta.env.VITE_NETWORK_MODE ?? "auto") !== "online") {
+      if (isUnreachable(error) && String(import.meta.env.VITE_NETWORK_MODE ?? "auto") !== "online") {
         networkStore.set({ mode: "offline" });
-        this.attach(new LocalConnection(offlineRoom));
-        return true;
+        initLocalEconomy();
       }
       const message = friendlyError(error, this.serverUrl);
       // Older servers report username refusals as room errors with only a human-readable message.
-      if (offlineRoom?.introRound && /\busername\b|\busername_(invalid|taken)\b/i.test(message)) {
+      if (this.introRound && /\busername\b|\busername_(invalid|taken)\b/i.test(message)) {
         sessionStore.update({ status: "idle", error: null });
         throw new IntroUsernameError(message);
       }
@@ -546,12 +520,12 @@ class RoomManager {
       if (msg.strength > 3.5) shakeBus.emit(Math.min(1, msg.strength / 9));
       // Strong hits: a split-second freeze (hit-stop) and a camera punch.
       if (msg.strength >= 6) {
-        hitStop.until = Math.max(hitStop.until, now + Math.min(110, 40 + msg.strength * 5));
+        hitStop.until = Math.max(hitStop.until, now + Math.min(42, 16 + msg.strength * 2));
         punchBus.emit(Math.min(1, (msg.strength - 4) / 8));
       }
       // Two dashes meeting: a clash (both bounce) or a counter (the later dash wins).
       if (msg.clash) {
-        hitStop.until = Math.max(hitStop.until, now + 150);
+        hitStop.until = Math.max(hitStop.until, now + 50);
         punchBus.emit(0.8);
         shakeBus.emit(0.8);
         pulseBus.emit({ x: msg.x, y: msg.y, color: "#FFFFFF", size: 2.2 });
@@ -559,7 +533,7 @@ class RoomManager {
         audio.sample("clash");
       } else if (msg.counter) {
         const counter = this.state?.players.get(msg.counter);
-        hitStop.until = Math.max(hitStop.until, now + 130);
+        hitStop.until = Math.max(hitStop.until, now + 45);
         punchBus.emit(0.7);
         pulseBus.emit({ x: msg.x, y: msg.y, color: PLAYER_COLORS[(counter?.colorIndex ?? 0) % PLAYER_COLORS.length]!.hex, size: 2 });
         calloutBus.emit({ text: "COUNTER!", x: msg.x, y: msg.y, color: "#FFC23C", size: 0.75, follow: msg.counter });
@@ -583,16 +557,17 @@ class RoomManager {
     room.onMessage(ServerMessage.Eliminated, (msg: EliminatedPayload) => {
       if (msg.by === this.sessionId && msg.reason === "ringOut") this.ringOuts++;
       const isYou = msg.sessionId === this.sessionId;
+      const player = this.state?.players.get(msg.sessionId);
+      const name = player?.isBot ? botName(msg.name) : msg.name;
       const text =
         msg.reason === "left"
-          ? `${msg.name} left the bout`
+          ? `${name} left the bout`
           : isYou
             ? "You were pushed out of the ring"
             : msg.by && msg.by === this.sessionId
-              ? `You pushed ${msg.name} out!`
-              : `${msg.name} is out of the ring`;
+              ? `You pushed ${name} out!`
+              : `${name} is out of the ring`;
       pushToast(text, "out");
-      const player = this.state?.players.get(msg.sessionId);
       if (player && msg.reason === "ringOut") {
         dustBus.emit({ x: player.x, y: player.y, count: 16, speed: 2.4 });
         shakeBus.emit(0.7);
@@ -605,13 +580,13 @@ class RoomManager {
         });
         const now = performance.now();
         if (othersAlive <= 1) {
-          Object.assign(slowMo, { from: now, until: now + 1200, factor: 0.25 });
+          Object.assign(slowMo, { from: now, until: now + 550, factor: 0.65 });
           focusBus.emit({ x: player.x, y: player.y, ms: 1700, zoom: 0.42 });
           bannerBus.emit({ text: msg.by ? "OSHIDASHI!" : "RING OUT!", tone: "out", flash: true });
           audio.sample("ringout-final");
         } else {
           if (isYou || msg.by === this.sessionId) {
-            hitStop.until = Math.max(hitStop.until, now + 90);
+            hitStop.until = Math.max(hitStop.until, now + 30);
             punchBus.emit(0.6);
           }
           calloutBus.emit({ text: "OUT!", x: player.x, y: player.y, color: "#FF5D73", size: 0.9 });
@@ -700,7 +675,7 @@ class RoomManager {
     state.players.forEach((p, id) => {
       players.push({
         id,
-        name: p.name,
+        name: p.isBot ? botName(p.name) : p.name,
         colorIndex: p.colorIndex,
         alive: p.alive,
         connected: p.connected,

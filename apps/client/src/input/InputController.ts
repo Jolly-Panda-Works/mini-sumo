@@ -38,17 +38,18 @@ class InputController {
     const me = { id: roomManager.sessionId, x: p.x, y: p.y, angle: p.angle, alive: p.alive, powerUp: p.powerUp };
     const cfg = { ...DEFAULT_CONFIG, arenaRadius: state.ringRadius };
     const v = this.movementVector();
-    if (settingsStore.get().dashMode === "auto") {
+    const ready = p.dashCooldownMs <= 0 && !p.stunned && !p.dashing;
+    if (ready && settingsStore.get().dashMode === "auto") {
       const players: DashCandidate[] = [];
       state.players.forEach((other, id) => players.push({ id, x: other.x, y: other.y, angle: other.angle, alive: other.alive, powerUp: other.powerUp }));
       const target = autoDashTarget(me, players, cfg, v);
       if (target) {
-        return { ...target, ready: p.dashCooldownMs <= 0 && !p.stunned && !p.dashing };
+        return { ...target, ready };
       }
     }
     const len = Math.hypot(v.x, v.y);
     const direction = len > 0.01 ? { x: v.x / len, y: v.y / len } : { x: Math.cos(p.angle), y: Math.sin(p.angle) };
-    return { ...direction, targetId: "", ready: p.dashCooldownMs <= 0 && !p.stunned && !p.dashing };
+    return { ...direction, targetId: "", ready };
   }
   private timer = 0;
   private running = false;
@@ -77,6 +78,7 @@ class InputController {
   setTouchVector(x: number, y: number): void {
     this.touch.x = x;
     this.touch.y = y;
+    this.updateLocalInput();
   }
 
   requestDash(): void {
@@ -94,6 +96,7 @@ class InputController {
     if (isTypingTarget(event.target)) return;
     if (event.code in KEY_VECTORS) {
       this.keys.add(event.code);
+      this.updateLocalInput();
       event.preventDefault();
     } else if (event.code === "Space") {
       event.preventDefault();
@@ -102,13 +105,14 @@ class InputController {
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
-    this.keys.delete(event.code);
+    if (this.keys.delete(event.code)) this.updateLocalInput();
   };
 
   private clear = (): void => {
     this.keys.clear();
     this.touch.x = 0;
     this.touch.y = 0;
+    this.updateLocalInput();
   };
 
   private movementVector(): { x: number; y: number } {
@@ -123,18 +127,23 @@ class InputController {
     return len > 1 ? { x: x / len, y: y / len } : { x, y };
   }
 
-  private tick = (): void => {
-    if (!roomManager.room) return;
+  private movementActive(): boolean {
     const phase = gameStore.get().phase;
-    const active = (phase === Phase.Countdown || phase === Phase.Playing) && !uiStore.get().settingsOpen;
+    return Boolean(roomManager.room) && (phase === Phase.Countdown || phase === Phase.Playing) && !uiStore.get().settingsOpen;
+  }
+
+  private updateLocalInput(active = this.movementActive()): { x: number; y: number } {
+    const direction = active ? this.movementVector() : { x: 0, y: 0 };
+    roomManager.localInput = direction;
+    return direction;
+  }
+
+  private tick = (): void => {
+    const active = this.movementActive();
+    const { x, y } = this.updateLocalInput(active);
+    if (!roomManager.room) return;
     if (active && settingsStore.get().dashMode === "auto") {
       this.requestDash();
-    }
-
-    let x = 0;
-    let y = 0;
-    if (active) {
-      ({ x, y } = this.movementVector());
     }
 
     const now = performance.now();

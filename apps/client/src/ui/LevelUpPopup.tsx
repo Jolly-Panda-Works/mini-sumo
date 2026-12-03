@@ -38,10 +38,10 @@ export function LevelUpPopup() {
         <div className="levelup-frame__content">
           <div className="levelup__stage" aria-hidden="true">
             <span className={`levelup__num levelup__num--old${stage !== "old" ? " levelup__num--leave" : ""}`}>{levelUp.from}</span>
-            <span className={`levelup__num levelup__num--new${stage !== "old" ? " levelup__num--enter" : ""}`}>{levelUp.to}</span>
+            <span data-rive-cue={stage === "swap" ? "level-up" : undefined} className={`levelup__num levelup__num--new${stage !== "old" ? " levelup__num--enter" : ""}`}>{levelUp.to}</span>
           </div>
           <p className="levelup__text">You reached level {levelUp.to}.</p>
-          <p className={`levelup__reward${stage === "done" ? " levelup__reward--on" : ""}`}>
+          <p data-rive-cue={stage === "done" ? "reward" : undefined} className={`levelup__reward${stage === "done" ? " levelup__reward--on" : ""}`}>
             {levelUp.coins > 0 && (
               <>
                 Reward: <Coins amount={levelUp.coins} signed />

@@ -129,7 +129,7 @@ export function ProfilePanel() {
         <div className="profile__level">
           <button className="profile__avatar" onClick={() => setPicking(true)} aria-label="Change picture">
             <img src={avatarSrc(settings.appearance.avatar)} alt="" width={160} height={160} />
-            <span className="level-label" aria-label={`Level ${level.level}`}>
+            <span data-rive-cue={String(level.level)} className="level-label" aria-label={`Level ${level.level}`}>
               <span className="level-label__value">{level.level}</span>
             </span>
             <img className="profile__avatar-edit" src={`${import.meta.env.BASE_URL}ui/btn-edit.webp`} alt="" width={140} height={138} aria-hidden="true" />

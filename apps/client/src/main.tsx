@@ -17,6 +17,7 @@ import './locale/fa.css';
 import { persian } from './locale';
 import { localizedArt } from './locale/art';
 import { bootTrack, preloadImage, startBoot } from "./boot";
+import { startRiveCues } from "./ui/riveCues";
 import { startScrollFade } from "./ui/scrollFade";
 import { roomManager } from "./network/RoomManager";
 import { music } from "./audio/Music";
@@ -129,6 +130,7 @@ for (const name of ["dash", "joy-base", "joy-knob"]) {
 }
 
 startScrollFade();
+startRiveCues();
 
 // Localized backgrounds keep the existing layout; movement and HUD geometry stay unchanged.
 if (persian) {

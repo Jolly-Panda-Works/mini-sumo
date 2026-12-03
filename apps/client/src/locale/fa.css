@@ -27,3 +27,30 @@ html[lang="fa"] #root *, html[lang="fa"] #popup-layer *, html[lang="fa"] #boot *
 html[lang="fa"] .profile-card__level::before { content: "★ سطح "; }
 html[lang="fa"] .frame__level::before { content: "سطح "; }
 html[lang="fa"] .art-slider { direction: ltr; }
+
+html[lang="fa"] .levelup-frame::before { content: "ارتقای سطح!"; }
+html[lang="fa"] .notice-popup--message::before { content: "پیام"; }
+html[lang="fa"] .notice-popup--warning::before { content: "هشدار"; }
+html[lang="fa"] .notice-popup--error::before { content: "خطا"; }
+.home__title-fa {
+  color: #ffd166;
+  font-size: clamp(1.7rem, 5vw, 3.75rem);
+  font-weight: 900;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.06em #301c25;
+  paint-order: stroke fill;
+}
+.results-board__rank-fa {
+  position: absolute;
+  left: 13.2%;
+  width: 16.3%;
+  height: 7.1%;
+  display: grid;
+  place-items: center;
+  border-radius: 0.8cqw;
+  background: linear-gradient(110deg, #bd2426, #a71919);
+  color: #ffe795;
+  font-size: 4.8cqw;
+  font-weight: 900;
+  text-shadow: 0 2px #4d1c12;
+}

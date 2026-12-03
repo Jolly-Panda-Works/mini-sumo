@@ -4458,20 +4458,26 @@ dl.profile__stats {
 }
 
 .results-board__row {
+  --results-action-width: 9cqw;
   position: absolute;
   left: 30.9%;
   width: 56%;
   height: 7.1%;
-  display: flex;
+  display: grid;
+  grid-template-columns: 8cqw minmax(0, 1fr) var(--results-action-width) 14cqw;
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
-  gap: 2.2cqw;
+  gap: 1.4cqw;
   padding: 0 2cqw;
 }
 
+.results-board__row:has(.results-board__action:empty) {
+  --results-action-width: 0px;
+}
+
 .results-board__avatar {
-  flex: none;
-  height: 82%;
-  width: auto;
+  width: 100%;
+  height: auto;
   aspect-ratio: 1;
   border-radius: 1.2cqw;
   object-fit: cover;
@@ -4479,7 +4485,6 @@ dl.profile__stats {
 }
 
 .results-board__name {
-  flex: 1;
   min-width: 0;
   font-weight: 800;
   font-size: clamp(0.72rem, 4cqw, 1rem);
@@ -4492,8 +4497,15 @@ dl.profile__stats {
   color: #8e1f1f;
 }
 
+.results-board__action {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
 .results-board__note {
-  flex: none;
+  text-align: center;
+  line-height: 1.1;
   font-size: clamp(0.58rem, 2.9cqw, 0.75rem);
   font-weight: 800;
   color: rgba(58, 29, 5, 0.6);
@@ -4533,8 +4545,13 @@ dl.profile__stats {
   justify-content: center;
 }
 
-.results-board__buttons .art-btn {
+.results-board__buttons .art-btn,
+.results-board__buttons .results-board__watch {
   flex: 0 1 46%;
+}
+
+.results-board__buttons .results-board__watch {
+  min-width: 0;
 }
 
 .results-board__info {
@@ -5251,6 +5268,7 @@ dl.profile__stats {
 .reward-frame {
   position: relative;
   flex: 1 1 0;
+  max-width: 48.5%;
   aspect-ratio: 480 / 178;
   background: center / 100% 100% no-repeat;
 }
@@ -6882,8 +6900,8 @@ button.code-field {
 /* Results: add the other wrestlers as friends */
 .results-board__add {
   flex: none;
-  width: 11cqw;
-  max-width: 48px;
+  width: 100%;
+  max-width: 36px;
 }
 
 .results-board__friend {
@@ -10913,14 +10931,6 @@ html .frames {
 
 .frame--yellow .frame__state {
   bottom: 14%;
-}
-
-/* Narrow screens: the frames reach the middle, so the timer sits in the space between the
-   frames and the gear (centred there) instead of the exact centre */
-@media (max-width: 653px) {
-  .hud__timer {
-    left: calc((12px + min(42vw, 230px) + 100vw - 60px) / 2 - 50vw);
-  }
 }
 
 /* Invite picker: the same friend card as in Friends (its own shape, the avatar in the round

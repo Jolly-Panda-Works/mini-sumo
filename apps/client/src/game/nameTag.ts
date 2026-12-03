@@ -1,5 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { persian } from '../locale';
+import { digits, persian } from '../locale';
 
 const FONT = '700 34px "Baloo 2", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif';
 
@@ -12,7 +12,7 @@ export function drawNameTag(canvas: HTMLCanvasElement, slot: number, name: strin
   ctx.clearRect(0, 0, w, h);
   ctx.font = persian ? '700 34px Vazirmatn, Tahoma, sans-serif' : FONT;
   ctx.direction = persian ? 'rtl' : 'ltr';
-  const label = persian ? `${isYou ? 'تو' : name} · ${slot}` : isYou ? `P${slot} You` : `P${slot} ${name}`;
+  const label = persian ? `${isYou ? 'تو' : name} · ${digits(slot)}` : isYou ? `P${slot} You` : `P${slot} ${name}`;
   const textWidth = Math.min(ctx.measureText(label).width, w - 40);
   const pillW = textWidth + 36;
   const x = (w - pillW) / 2;

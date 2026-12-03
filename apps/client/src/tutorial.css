@@ -1,4 +1,9 @@
 .tutorial { position: fixed; inset: 0; z-index: 12; pointer-events: auto; color: #472b19; font-family: "Baloo 2", sans-serif; background: #223952; }
+.tutorial {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 .tutorial__arena { position: absolute; inset: 0; }
 .tutorial__card { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(92vw, 650px); padding: 14px 18px; box-sizing: border-box; display: flex; gap: 12px; align-items: center; border: 5px solid #8b4e28; border-radius: 22px; background: #fff0cd; box-shadow: 0 5px 0 #402816, inset 0 0 0 3px #e8b750; }
 .tutorial__guides { position: relative; width: 112px; flex: 0 0 112px; align-self: stretch; display: grid; place-items: center; }
@@ -9,6 +14,9 @@
 @keyframes panda-cheer { 0% { transform: translateY(8px) scale(0.9); } 55% { transform: translateY(-8px) scale(1.04); } 100% { transform: translateY(0) scale(1); } }
 @media (max-height: 500px), (max-width: 360px) { .tutorial__guides { width: 70px; flex-basis: 70px; } .tutorial__panda { width: 70px; height: 86px; } }
 @media (prefers-reduced-motion: reduce) { .tutorial__panda, .tutorial__panda--cheer { animation: none; } }
+.tutorial__copy { flex: 1; min-width: 0; }
+html[lang="fa"] .tutorial__copy { direction: rtl; text-align: start; }
+html[lang="fa"] .tutorial__step { letter-spacing: normal; }
 .tutorial__copy h2 { font-size: clamp(20px, 4vw, 29px); line-height: 1.1; margin: 4px 0; }
 .tutorial__copy p { font-size: clamp(14px, 2.8vw, 18px); line-height: 1.3; margin: 5px 0; }
 .tutorial__step { font-weight: 800; font-size: 12px; letter-spacing: 1px; color: #a34922; }
@@ -94,10 +102,7 @@
 .dlg-tutorial-dash-choice .sub-dialog__body { gap: 8px; }
 .dlg-tutorial-dash-choice .hint { font-size: clamp(11px, 2.8cqw, 15px); }
 .menu-tour__card > .panda-coach { width: 105px; }
-.dlg-intro-lesson .sub-dialog__inner { top: 42%; height: 48%; }
-.dlg-intro-lesson .sub-dialog__body { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
 .dlg-intro-lesson .sub-dialog__foot { display: flex; justify-content: center; }
-.dlg-intro-lesson p { margin: 0; line-height: 1.4; }
 .intro-panda { width: min(58%, 220px); flex-shrink: 0; }
 /* A smaller panda, so the text under it always shows in full. */
 .dlg-starter-reward .sub-dialog__inner { top: 40%; height: 51%; }
@@ -105,8 +110,6 @@
 .dlg-starter-reward .intro-panda { width: min(34%, 130px); }
 .dlg-starter-reward p { flex-shrink: 0; font-size: clamp(13px, 3.6cqw, 16px); }
 @media (max-height: 620px) { .dlg-starter-reward .intro-panda { width: 70px; } }
-.intro-outfit__preview { width: 100%; height: 150px; flex-shrink: 0; }
-.dlg-intro-outfit .intro-panda { width: 95px; }
 .intro-panel-footer { display: flex; align-items: center; gap: 8px; width: 100%; text-align: center; color: #472b19; }
 .intro-panel-footer > .panda-coach { width: 85px; flex-shrink: 0; }
 .intro-panel-footer > div { flex: 1; min-width: 0; }
@@ -114,10 +117,6 @@
 .intro-panel-footer .green-art { width: min(100%, 180px); margin-inline: auto; }
 @media (max-height: 620px) { .dlg-tutorial-dash-choice .tutorial-success__panda { width: 58%; } .intro-panda { width: 100px; } .intro-panel-footer > .panda-coach { width: 55px; } .intro-panel-footer p { font-size: 12px; } }
 
-.intro-outfit__showcase { display: flex; align-items: center; gap: 8px; width: 100%; height: clamp(85px, 16vh, 150px); flex-shrink: 0; }
-.intro-outfit__showcase .intro-panda { width: 35%; }
-.intro-outfit__showcase .intro-outfit__preview { width: 65%; height: 100%; }
-.dlg-intro-outfit .sub-dialog__body { gap: 6px; }
 .dlg-intro-guided .dialog__body.wardrobe__body { grid-template-rows: minmax(70px, 16vh) auto minmax(55px, 1fr); gap: 5px; }
 .dlg-intro-guided .dialog__body.wardrobe__body--side-tabs { grid-template-rows: minmax(70px, 16vh) minmax(55px, 1fr); }
 .intro-panel-footer { gap: 6px; }
@@ -128,10 +127,36 @@
 .panda-coach--bow { clip-path: inset(0 0 0 8%); }
 .panda-coach--kick { clip-path: polygon(0 0, 100% 0, 100% 100%, 8% 100%, 8% 85%, 0 85%); }
 .dlg-intro-lesson .sub-dialog__inner { top: 40%; height: 51%; }
-.dlg-intro-lesson .intro-panda { width: min(44%, 170px); }
-.dlg-intro-lesson p { font-size: clamp(13px, 3.6cqw, 16px); line-height: 1.35; }
-.dlg-intro-outfit .intro-outfit__showcase .intro-panda { width: 35%; }
-@media (max-height: 620px) { .dlg-intro-lesson .intro-panda { width: 85px; } }
+.dlg-intro-lesson .sub-dialog .sub-dialog__body {
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 1.4cqw, 8px);
+  text-align: center;
+  overflow: clip;
+  scrollbar-gutter: auto;
+}
+.dlg-intro-lesson p {
+  flex: none;
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(12px, 3.6cqw, 16px);
+  line-height: 1.28;
+  text-wrap: balance;
+}
+.dlg-intro-lesson p.intro-lesson__error { color: #8e1f1f; }
+.intro-lesson__art {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 150px;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.intro-lesson__art .intro-panda { width: min(100cqh, 100cqw, 150px); }
+.intro-outfit__showcase { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2cqw; }
+.intro-outfit__showcase .intro-panda { width: min(100cqh, 100%); }
+.intro-outfit__preview { width: 100%; height: 100%; min-height: 0; }
 .dlg-tutorial-dash-choice .tutorial-success__panda { width: min(56%, 220px); }
 .dlg-tutorial-dash-choice .sub-dialog__body { gap: 6px; }
 .dlg-tutorial-dash-choice .sub-dialog__foot { width: 100%; }
