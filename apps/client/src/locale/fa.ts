@@ -214,7 +214,7 @@ Learn to play Mini Sumo|آموزش بازی مینی سومو
 Leave|خروج
 Leave match|خروج از مسابقه
 Leave the match?|از مسابقه خارج می‌شوی؟
-Leave with × before the bout starts to get your entry back.|قبل از شروع مسابقه با × خارج شو تا ورودی‌ات برگردد.
+Close this window before the match starts to get your entry fee back.|قبل از شروع، این پنجره رو ببند تا سکهٔ ورودی‌ات برگرده.
 Left|خارج شد
 Left before the bout started|پیش از شروع مسابقه خارج شد
 Let's play! Your first Rookie bout is a free one-on-one against a gentle bot. Your coach has your back — push your partner out!|بازی کنیم! اولین مسابقهٔ تازه‌کارها رایگان و دونفره با یک ربات آسان است. مربی هوایت را دارد؛ حریف را بیرون بینداز!

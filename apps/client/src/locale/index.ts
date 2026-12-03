@@ -35,7 +35,7 @@ const patterns: [RegExp, (...values: string[]) => string][] = [
   [/^Buy (.+), (\d+) Sumo Coins, in (.+?)(?: for (.+))?$/, (name, n, store, price) => `خرید ${translate(name)}، ${n} سکهٔ سومو از ${translate(store)}${price ? ` با قیمت ${price}` : ''}`],
   [/^(.+) wins!$/, name => `${name} برنده شد!`],
   [/^(Home|Lobby) in (\d+)s$/, (place, n) => `بازگشت به ${place === 'Home' ? 'خانه' : 'اتاق'} در ${n} ثانیه`],
-  [/^Start match in (\d+)…$/, n => `شروع مسابقه در ${n}…`],
+  [/^Starts in (\d+)s$/, n => `شروع تا ${n} ثانیهٔ دیگر`],
   [/^A new picture for ([\d,]+) Sumo Coins\. You have ([\d,]+)\.$/, (price, balance) => `تصویر تازه با ${price} سکهٔ سومو. موجودی تو: ${balance}.`],
   [/^(.+) for ([\d,]+) Sumo Coins\. You have ([\d,]+)\.$/, (name, price, balance) => `${translate(name)} با ${price} سکهٔ سومو. موجودی تو: ${balance}.`],
   [/^You need at least (\d+) wrestlers\.$/, n => `دست‌کم به ${n} کشتی‌گیر نیاز داری.`],
