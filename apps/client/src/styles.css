@@ -4463,17 +4463,18 @@ dl.profile__stats {
   width: 56%;
   height: 7.1%;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 9cqw 14cqw;
+  grid-template-columns: 8cqw minmax(0, 1fr) 9cqw 14cqw;
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   gap: 1.4cqw;
   padding: 0 2cqw;
 }
 
 .results-board__avatar {
-  flex: none;
-  height: 82%;
-  width: auto;
-  aspect-ratio: 1;
+  box-sizing: border-box;
+  width: 8cqw;
+  height: 8cqw;
+  max-height: 100%;
   border-radius: 1.2cqw;
   object-fit: cover;
   border: 0.5cqw solid #3a1d05;
