@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       editions: ${{ steps.plan.outputs.editions }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -23,6 +24,7 @@ jobs:
           else
             node -p '"editions=" + JSON.stringify(require("./game.config.json").stores)' >> "$GITHUB_OUTPUT"
           fi
+          node -p '"version=" + require("./package.json").version' >> "$GITHUB_OUTPUT"
 
   android:
     name: Android (${{ matrix.edition }})
@@ -129,3 +131,22 @@ jobs:
             gh release upload "$tag" "${missing[@]}"
           fi
           gh release view "$tag" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"
+
+  notify:
+    name: Deliver store builds to Telegram
+    needs: [editions, android, release]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/Iranian-store' && needs.android.result == 'success' }}
+    permissions:
+      contents: read
+      pages: read
+    uses: Jolly-Panda-Works/.github/.github/workflows/notify-telegram.yml@c864adc7aba22ec93aa87dac5ee2567ba287c89c
+    with:
+      tag: v${{ needs.editions.outputs.version }}
+      release_patterns: |
+        mini_sumo-*-bazaar.*
+        mini_sumo-*-myket.*
+        SHA256SUMS-stores.txt
+      artifact_pattern: ${{ needs.release.result != 'success' && format('mini-sumo-*-{0}', github.run_number) || '' }}
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
