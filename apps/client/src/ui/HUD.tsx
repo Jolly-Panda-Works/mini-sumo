@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { LATE_GAME_MS, MATCH_DURATION_MS, POWER_UPS, POWER_UP_MS, Phase, isPowerUpKind, type PowerUpKind } from "@mini-sumo/shared";
 import { gameStore, sessionStore } from "../network/RoomManager";
 import { useStore } from "../store";
@@ -28,7 +28,14 @@ export function HUD({ touch }: { touch: boolean }) {
   const automatic = useStore(settingsStore).dashMode === "auto";
   const you = game.players.find((p) => p.isYou);
   const playing = game.phase === Phase.Playing;
-  const lowTime = playing && game.remainingMs <= 10_000;
+  // RoundOver has its own countdown for the results screen; keep the match clock.
+  const matchClock = useRef(MATCH_DURATION_MS);
+  const remainingMs = game.phase === Phase.RoundOver ? matchClock.current
+    : playing ? game.remainingMs : MATCH_DURATION_MS;
+  useEffect(() => {
+    if (game.phase !== Phase.RoundOver) matchClock.current = remainingMs;
+  }, [game.phase, remainingMs]);
+  const lowTime = playing && remainingMs <= 10_000;
   const dashReady = !you || you.dashCooldownMs <= 0;
   const dashProgress = you ? 1 - Math.min(1, you.dashCooldownMs / Math.max(1, you.dashCooldownTotalMs)) : 1;
   const finalStretch = playing && game.remainingMs > 0 && game.remainingMs <= LATE_GAME_MS;
@@ -37,7 +44,7 @@ export function HUD({ touch }: { touch: boolean }) {
     <div className="hud">
       <div className="hud__top">
         <div className={`hud__timer timer-circle${lowTime ? " timer-circle--low" : ""}`} role="timer" aria-label="Time left">
-          <span className="timer-circle__text">{formatTime(game.phase === Phase.Countdown ? MATCH_DURATION_MS : game.remainingMs)}</span>
+          <span className="timer-circle__text">{formatTime(remainingMs)}</span>
         </div>
         <button className="tile-btn hud__gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">
           <GearIcon />

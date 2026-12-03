@@ -10915,14 +10915,6 @@ html .frames {
   bottom: 14%;
 }
 
-/* Narrow screens: the frames reach the middle, so the timer sits in the space between the
-   frames and the gear (centred there) instead of the exact centre */
-@media (max-width: 653px) {
-  .hud__timer {
-    left: calc((12px + min(42vw, 230px) + 100vw - 60px) / 2 - 50vw);
-  }
-}
-
 /* Invite picker: the same friend card as in Friends (its own shape, the avatar in the round
    socket), the status label centred in the right part of the panel */
 .dlg-invite-picker .friend-row {
