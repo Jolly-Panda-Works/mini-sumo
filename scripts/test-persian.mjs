@@ -54,6 +54,7 @@ const { artLabels } = await import(artUrl);
 for (const asset of Object.keys(artLabels)) {
   const svg = fs.readFileSync(`apps/client/public/locale/fa/${asset}.svg`, 'utf8');
   assert.ok(svg.includes(artLabels[asset]), asset);
-  assert.ok(svg.includes('data:font/woff2;base64,'), `${asset}: offline font`);
+  assert.ok(svg.includes('<path transform='), `${asset}: outlined glyphs`);
+  assert.ok(!svg.includes('data:font'), `${asset}: no duplicated font`);
 }
 console.log(`Persian display, dynamic messages, raw names/codes, both stores, English fallback and ${Object.keys(artLabels).length} offline graphics passed.`);
