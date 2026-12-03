@@ -173,19 +173,3 @@ jobs:
           done
           echo "::error::Could not update the released version on main."
           exit 1
-
-  notify:
-    name: Deliver Android build to Telegram
-    needs: [editions, android, publish]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.android.result == 'success' }}
-    permissions:
-      contents: read
-      pages: read
-    uses: Jolly-Panda-Works/.github/.github/workflows/notify-telegram.yml@c864adc7aba22ec93aa87dac5ee2567ba287c89c
-    with:
-      tag: v${{ needs.editions.outputs.version }}
-      release_patterns: "*"
-      artifact_pattern: ${{ needs.publish.result != 'success' && format('mini-sumo-*-{0}', github.run_number) || '' }}
-    secrets:
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
