@@ -1,17 +1,44 @@
 /// <reference types="node" />
-import { readFileSync } from "node:fs";
+import { cpSync, readFileSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 // Version shown in Settings -> About. CI sets VITE_APP_VERSION; locally use the root package.json.
 process.env.VITE_APP_VERSION ||= JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
 const persian = process.env.VITE_STORE === 'bazaar' || process.env.VITE_STORE === 'myket';
 
+// Copy only the boot artwork and localized graphics used by this edition.
+function editionAssets(): Plugin {
+  const englishBoot = ["boot/game-logo.webp", "boot/loading-bg.webp", "boot/loading.webp"];
+  let publicDir: string;
+  let root: string;
+  return {
+    name: "mini-sumo-edition-assets",
+    apply: "build",
+    config: () => ({ build: { copyPublicDir: false } }),
+    configResolved(config) {
+      publicDir = config.publicDir;
+      root = config.root;
+    },
+    writeBundle(output) {
+      if (!publicDir || !output.dir) return;
+      cpSync(publicDir, resolve(root, output.dir), {
+        recursive: true,
+        filter(source) {
+          const asset = relative(publicDir, source).split(sep).join("/");
+          return persian ? !englishBoot.includes(asset) : asset !== "locale" && asset !== "boot/loading-bg-wide.webp";
+        },
+      });
+    },
+  };
+}
+
 export default defineConfig({
   // "/" for normal hosting, Electron and Capacitor; "/<repo>/" for GitHub Pages (set VITE_BASE in CI).
   base: process.env.VITE_BASE || "/",
-  plugins: [react({ jsxImportSource: persian ? '@mini-sumo/locale' : undefined }), {
+  plugins: [editionAssets(), react({ jsxImportSource: persian ? '@mini-sumo/locale' : undefined }), {
     name: 'iranian-store-language',
     transformIndexHtml: { order: 'pre', handler(html) {
       if (!persian) return html;
