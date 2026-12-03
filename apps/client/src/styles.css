@@ -4545,8 +4545,13 @@ dl.profile__stats {
   justify-content: center;
 }
 
-.results-board__buttons .art-btn {
+.results-board__buttons .art-btn,
+.results-board__buttons .results-board__watch {
   flex: 0 1 46%;
+}
+
+.results-board__buttons .results-board__watch {
+  min-width: 0;
 }
 
 .results-board__info {

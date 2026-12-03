@@ -191,6 +191,10 @@ In a lobby|در اتاق انتظار
 In lobby|در اتاق انتظار
 In match|در مسابقه
 In the ring|در میدان
+KEEP WATCHING|ادامهٔ تماشا
+Match in progress|مسابقه ادامه دارد
+Place undecided|رتبه هنوز مشخص نیست
+Your placement|رتبهٔ تو
 Invite a friend|دعوت دوست
 Invite a friend (needs the game server)|دعوت دوست (نیازمند اتصال به سرور)
 Invite friends|دعوت دوستان
