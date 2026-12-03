@@ -394,7 +394,6 @@ class RoomManager {
   private dashPressed: { x: number; y: number } | null = null;
 
   sendInput(x: number, y: number): void {
-    this.localInput = { x, y };
     this._room?.send(ClientMessage.Input, { x, y });
   }
 
