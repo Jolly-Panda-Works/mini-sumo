@@ -2,7 +2,7 @@ import { createStore } from "../store";
 
 /**
  * online:   use the Colyseus server.
- * offline:  every room runs locally against bots (no server needed).
+ * offline:  menus and lessons are available locally; matches require a server.
  * checking: deciding which one (auto mode, probing the server).
  */
 export type NetworkMode = "checking" | "online" | "offline";

@@ -107,7 +107,7 @@ export function MenuOnboarding() {
     <p>{stage === "first"
       ? compactCopy("Free match: push the bot out!", "مسابقه رایگانه. ربات رو از میدان بیرون بنداز!")
       : compactCopy("Try your Sakura outfit in another free match.", "با لباس ساکورا یه مسابقهٔ رایگان دیگه بازی کن.")}</p>
-    {error && <p className="intro-lesson__error" role="alert">{error === "This guided bout is already completed or not unlocked yet."
+    {error && <p className="intro-lesson__error" role="alert">{error === "Connect to the game server to play a match." ? error : error === "This guided bout is already completed or not unlocked yet."
       ? compactCopy("This training match is unavailable.", "این مسابقهٔ آموزشی در دسترس نیست.")
       : compactCopy("Match couldn't start. Try again.", "مسابقه شروع نشد. دوباره تلاش کن.")}</p>}
   </Dialog>;

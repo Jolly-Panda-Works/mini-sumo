@@ -198,6 +198,7 @@ Invite friends, add bots, start when you're ready.|دوستان را دعوت ک
 Invite link copied|پیوند دعوت کپی شد
 Invite sent to|دعوت ارسال شد برای
 Invited|دعوت‌شده
+Connect to the game server to play a match.|برای بازی به سرور وصل شو.
 Inviting friends works when the game is connected to the server. Check your internet connection; bots will fill the empty seats.|دعوت دوستان به اتصال سرور نیاز دارد. اینترنت را بررسی کن؛ ربات‌ها جای خالی را پر می‌کنند.
 Iron Body|بدن آهنین
 It's a draw!|مساوی شد!
