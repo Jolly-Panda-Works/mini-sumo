@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Phase } from "@mini-sumo/shared";
-import { decideBot } from "../src/game/BotBrain.js";
+import { BOT_TUNING, decideBot } from "../src/game/BotBrain.js";
 import { BOT_NAMES, createRng, pickBotName } from "../src/game/botNames.js";
 import { GameSession } from "../src/game/GameSession.js";
 import { createConfig } from "../src/simulation/SimulationConfig.js";
@@ -24,6 +24,20 @@ describe("bot brain", () => {
     const d = decideBot(bot, [bot, target], cfg, createRng(2));
     expect(d.x).toBeLessThan(0);
     expect(d.dash).toBe(false);
+  });
+
+  it.each(["easy", "normal", "hard"] as const)("%s only dashes when ready and the target is reachable", (level) => {
+    const bot = body("dash-" + level, 1, 0);
+    const target = body("target-" + level, 3, 0);
+    const tuning = BOT_TUNING[level];
+    expect(decideBot(bot, [bot, target], cfg, () => 0.5 * tuning.dashChance, tuning).dash).toBe(true);
+
+    bot.dashReadyAt = 1000;
+    expect(decideBot(bot, [bot, target], cfg, () => 0, tuning).dash).toBe(false);
+
+    bot.dashReadyAt = 0;
+    const shortDash = createConfig({ dashSpeed: 0.5, acceleration: 0 });
+    expect(decideBot(bot, [bot, target], shortDash, () => 0, tuning).dash).toBe(false);
   });
 
   it("returns a valid direction with no opponents", () => {

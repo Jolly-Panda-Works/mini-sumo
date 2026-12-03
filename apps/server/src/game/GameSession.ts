@@ -941,7 +941,7 @@ export class GameSession {
   private weakBotId = "";
 
   private driveBots(alive: readonly SessionPlayer[], cfg: SimulationConfig = this.cfg): void {
-    const tuning = easedTuning(this.botLevel, this.lateness * this.cfg.lateBotEase);
+    let tuning: BotTuning | undefined;
     if (alive.length === 2 && alive.every((p) => p.isBot)) {
       if (!alive.some((p) => p.id === this.weakBotId)) {
         const [a, b] = alive as [SessionPlayer, SessionPlayer];
@@ -952,6 +952,7 @@ export class GameSession {
     }
     for (const bot of alive) {
       if (!bot.isBot || this.time < bot.nextThinkAt) continue;
+      tuning ??= easedTuning(this.botLevel, this.lateness * this.cfg.lateBotEase);
       // Bots-only finish: one bot gives up, and the other goes straight for the win (no circling).
       const finishing = this.weakBotId !== "" && bot.id !== this.weakBotId;
       const botTuning = bot.id === this.weakBotId ? WEAK_BOT : finishing ? { ...tuning, style: { press: 1, stalk: 0, charge: 0 } } : tuning;
@@ -975,7 +976,7 @@ export class GameSession {
       bot.inputX = decision.x;
       bot.inputY = decision.y;
       const botCooldown = bot.powerUp === "thunder" ? this.cfg.thunderDashCooldownMs : this.cfg.dashCooldownMs;
-      if (decision.dash && tryDash(bot, this.time, this.cfg, botCooldown)) {
+      if (decision.dash && tryDash(bot, this.time, cfg, botCooldown)) {
         bot.dashCooldownTotal = botCooldown;
         this.events.push({ type: "dash", id: bot.id });
       }
