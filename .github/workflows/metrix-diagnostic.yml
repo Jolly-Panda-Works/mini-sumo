@@ -39,12 +39,13 @@ jobs:
           "$build_tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out diagnostic/mini-sumo-metrix-diagnostic.apk aligned.apk
           rm -f diagnostic/*.idsig
           stage=verify-original
-          original=$("$build_tools/apksigner" verify --print-certs mini_sumo-v1.46.16-bazaar.apk | grep 'certificate SHA-256 digest')
+          original=$("$build_tools/apksigner" verify --print-certs mini_sumo-v1.46.16-bazaar.apk | grep '^Signer #1 certificate SHA-256 digest:')
           stage=compare-certificates
-          test "$original" = "$("$build_tools/apksigner" verify --print-certs diagnostic/mini-sumo-metrix-diagnostic.apk | grep 'certificate SHA-256 digest')"
+          test "$original" = "$("$build_tools/apksigner" verify --print-certs diagnostic/mini-sumo-metrix-diagnostic.apk | grep '^Signer #1 certificate SHA-256 digest:')"
       - uses: actions/upload-artifact@v4
         with:
           name: mini-sumo-metrix-diagnostic
           path: diagnostic/*.apk
           retention-days: 1
+
 
