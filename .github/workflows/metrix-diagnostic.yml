@@ -24,19 +24,27 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          stage=decode
+          trap 'echo "::error::Diagnostic signing failed at $stage"' ERR
           umask 077
           keystore="$RUNNER_TEMP/diagnostic.keystore"
           trap 'rm -f "$keystore"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keystore"
+          stage=locate-tools
           build_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)")"
+          stage=align
           "$build_tools/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
           mkdir diagnostic
+          stage=sign
           "$build_tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out diagnostic/mini-sumo-metrix-diagnostic.apk aligned.apk
           rm -f diagnostic/*.idsig
+          stage=verify-original
           original=$("$build_tools/apksigner" verify --print-certs mini_sumo-v1.46.16-bazaar.apk | grep 'certificate SHA-256 digest')
+          stage=compare-certificates
           test "$original" = "$("$build_tools/apksigner" verify --print-certs diagnostic/mini-sumo-metrix-diagnostic.apk | grep 'certificate SHA-256 digest')"
       - uses: actions/upload-artifact@v4
         with:
           name: mini-sumo-metrix-diagnostic
           path: diagnostic/*.apk
           retention-days: 1
+
