@@ -1,0 +1,42 @@
+name: Mini Sumo Metrix diagnostic
+on:
+  push:
+    branches: [diagnostics/metrix-14616]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch and verify the submitted Bazaar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.46.16 -p mini_sumo-v1.46.16-bazaar.apk
+          echo '7b10bfa3482190dd32c4e39e4b1dd9ae7537c385f86f31cb7527e728beee4c68  mini_sumo-v1.46.16-bazaar.apk' | sha256sum -c
+          python3 scripts/metrix-diagnostic-apk.py
+      - name: Sign and verify diagnostic APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keystore="$RUNNER_TEMP/diagnostic.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          build_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)")"
+          "$build_tools/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+          mkdir diagnostic
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out diagnostic/mini-sumo-metrix-diagnostic.apk aligned.apk
+          rm -f diagnostic/*.idsig
+          original=$("$build_tools/apksigner" verify --print-certs mini_sumo-v1.46.16-bazaar.apk | grep 'certificate SHA-256 digest')
+          test "$original" = "$("$build_tools/apksigner" verify --print-certs diagnostic/mini-sumo-metrix-diagnostic.apk | grep 'certificate SHA-256 digest')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mini-sumo-metrix-diagnostic
+          path: diagnostic/*.apk
+          retention-days: 1
