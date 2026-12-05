@@ -31,7 +31,8 @@ jobs:
           trap 'rm -f "$keystore"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keystore"
           stage=locate-tools
-          build_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)")"
+          sdkmanager "build-tools;36.0.0" > /dev/null
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
           stage=align
           "$build_tools/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
           mkdir diagnostic
@@ -41,11 +42,15 @@ jobs:
           stage=verify-original
           original=$("$build_tools/apksigner" verify --print-certs mini_sumo-v1.46.16-bazaar.apk | grep '^Signer #1 certificate SHA-256 digest:')
           stage=compare-certificates
-          test "$original" = "$("$build_tools/apksigner" verify --print-certs diagnostic/mini-sumo-metrix-diagnostic.apk | grep '^Signer #1 certificate SHA-256 digest:')"
+          signed=$("$build_tools/apksigner" verify --print-certs diagnostic/mini-sumo-metrix-diagnostic.apk | grep '^Signer #1 certificate SHA-256 digest:')
+          echo "Official APK: $original"
+          echo "Diagnostic APK: $signed"
+          test "$original" = "$signed"
       - uses: actions/upload-artifact@v4
         with:
           name: mini-sumo-metrix-diagnostic
           path: diagnostic/*.apk
           retention-days: 1
+
 
 
