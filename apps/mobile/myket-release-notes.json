@@ -1,5 +1,5 @@
 {
-  "version": "1.46.17",
-  "fa": "برطرف کردن باگ های جزئی",
-  "en": "Minor bug fixes."
+  "version": "1.46.18",
+  "fa": "بهبود اتصال به سرور و اضافه شدن یادآوری روزانه مسابقه",
+  "en": "Improved server connectivity and added a daily match reminder."
 }
