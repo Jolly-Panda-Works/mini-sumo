@@ -11017,3 +11017,12 @@ html .frames {
 .about-panel__btn {
   width: min(70%, 220px);
 }
+
+.settings__reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.settings__reminder .vib-toggle { flex-shrink: 0; }
+.settings__reminder .icon { flex-shrink: 0; }

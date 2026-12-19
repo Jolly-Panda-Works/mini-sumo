@@ -65,7 +65,7 @@ export function SettingsPanel() {
           <h3 className="settings__heading">Audio</h3>
           <Slider label="Music" icon="music" value={settings.musicVolume} onChange={(musicVolume) => settingsStore.update({ musicVolume })} />
           <Slider label="Sound effects" icon="sfx" value={settings.sfxVolume} onChange={(sfxVolume) => settingsStore.update({ sfxVolume })} />
-          {daily.available && <div className="field">
+          <div className="settings__reminder">
             <span className="field__label slider__name">
               <Icon name="notification" size={26} />
               <span>Daily reminder · 7 PM</span>
@@ -74,7 +74,7 @@ export function SettingsPanel() {
               disabled={daily.busy} aria-checked={daily.enabled} onClick={() => void setReminders(!daily.enabled)}>
               <img className="vib-toggle__switch" src={`${import.meta.env.BASE_URL}ui/vibration-${daily.enabled ? "on" : "off"}.webp`} alt="" />
             </button>
-          </div>}
+          </div>
         </section>
 
         <section className="settings__section" aria-label="Controls">

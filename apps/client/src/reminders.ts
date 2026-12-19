@@ -40,12 +40,65 @@ const notifications = texts.map((body, i) => ({
   id: 17001 + i, title: fa ? "مینی سومو" : "Mini Sumo", body, channelId,
   schedule: { on: { weekday: i + 1, hour: 19, minute: 0, second: 0 }, repeats: true },
 }));
-export const reminders = createStore({ available: !!plugin, enabled: !!plugin && localStorage.getItem(key) === "on", busy: false });
+export const reminders = createStore({ enabled: !!plugin && localStorage.getItem(key) === "on", busy: false });
+
+// Browser alarms live only as long as this tab. Never prompt on page load.
+let timer: number | undefined;
+const webKey = key + ".web";
+function scheduleWeb() {
+  window.clearTimeout(timer);
+  if (!reminders.get().enabled) return;
+  const now = new Date();
+  const next = new Date(now);
+  next.setHours(19, 0, 0, 0);
+  if (next <= now) next.setDate(next.getDate() + 1);
+  timer = window.setTimeout(() => {
+    const current = new Date();
+    const day = current.toDateString();
+    if (localStorage.getItem(webKey) !== "on") return;
+    if (Notification.permission !== "granted") {
+      reminders.update({ enabled: false });
+      localStorage.setItem(webKey, "off");
+      return;
+    }
+    if (current.getHours() === 19 && localStorage.getItem(webKey + ".last") !== day) {
+      const { title, body } = notifications[current.getDay()];
+      try {
+        new Notification(title, { body, tag: channelId, icon: import.meta.env.BASE_URL + "icons/notification.webp" });
+        localStorage.setItem(webKey + ".last", day);
+      } catch {
+        pushToast(body, "info");
+      }
+    }
+    scheduleWeb();
+  }, next.getTime() - now.getTime());
+}
+
+async function setWebReminders(enable: boolean) {
+  if (enable && (!window.Notification || await Notification.requestPermission() !== "granted")) {
+    pushToast(fa ? "اجازه اعلان را در مرورگر فعال کن." : "Allow notifications in your browser settings.", "info");
+    return;
+  }
+  localStorage.setItem(webKey, enable ? "on" : "off");
+  reminders.update({ enabled: enable });
+  scheduleWeb();
+  if (enable) pushToast(fa ? "یادآوری تا وقتی تب بازی باز است فعال می‌ماند." : "Reminders work while this tab is open.", "info");
+}
+
+function restoreWeb() {
+  reminders.update({ enabled: window.Notification?.permission === "granted" && localStorage.getItem(webKey) === "on" });
+  scheduleWeb();
+}
+if (!plugin) {
+  window.addEventListener("storage", event => { if (event.key === webKey) restoreWeb(); });
+  restoreWeb();
+}
 
 export async function setReminders(enable: boolean, restoring = false) {
-  if (!plugin || reminders.get().busy) return;
+  if (reminders.get().busy) return;
   reminders.update({ busy: true });
   try {
+    if (!plugin) return await setWebReminders(enable);
     if (enable && (await plugin.checkPermissions()).display !== "granted") {
       if (restoring || (await plugin.requestPermissions()).display !== "granted") {
         enable = false;
