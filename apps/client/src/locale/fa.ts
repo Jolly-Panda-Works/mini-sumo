@@ -344,6 +344,7 @@ Send a new code|ارسال کد جدید
 Send code|ارسال کد
 Sending…|در حال ارسال…
 Sent|ارسال شد
+The game server can't be reached. Check your connection and try again.|اتصال به سرور برقرار نشد. اینترنت رو بررسی کن و دوباره تلاش کن.
 Server unreachable|سرور در دسترس نیست
 Settings|تنظیمات
 Share|اشتراک‌گذاری
@@ -426,6 +427,7 @@ Update required|به‌روزرسانی لازم است
 Use Sumo Coins to unlock new looks and make your wrestler your own. You're ready — enjoy the ring!|با سکهٔ سومو ظاهر تازه بگیر و کشتی‌گیرت را شخصی‌سازی کن. آماده‌ای؛ از بازی لذت ببر!
 Version|نسخه
 Vibration|لرزش
+Daily reminder · 7 PM|یادآوری روزانه ساعت ۱۹
 Vibration on dash and hits|لرزش هنگام حمله و برخورد
 Visit the shop|به فروشگاه سر بزن
 Waiting for a wrestler…|منتظر کشتی‌گیر…

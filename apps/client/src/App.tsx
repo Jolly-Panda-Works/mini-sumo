@@ -26,6 +26,7 @@ import { restoreBazaarPurchases } from "./network/bazaar";
 import { codeFromLink } from "./network/accountEmail";
 import { checkBazaarUpdate, checkForUpdate } from "./network/updateCheck";
 import { bazaarTicketFromLink, finishBazaarWebLogin } from "./network/bazaarWeb";
+import { initializeReminders } from "./reminders";
 import { networkStore } from "./network/networkMode";
 import { EmailSavePopup } from "./ui/EmailSavePopup";
 import { ModeCardPopup } from "./ui/ArenaSelect";
@@ -195,6 +196,8 @@ export function App() {
   const needsStory = !inRoom && !settings.storySeen;
   const needsName = !inRoom && (needsStory || !settings.onboarded);
   const needsTutorial = !inRoom && !needsName && !settings.tutorialCompleted;
+
+  useEffect(() => { void initializeReminders(); }, []);
 
   let screen: ReactNode;
   if (needsStory) {

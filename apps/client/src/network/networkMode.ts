@@ -25,7 +25,7 @@ export async function detectNetworkMode(serverUrl: string): Promise<NetworkMode>
   if (configured === "online") return "online";
   const hasServerUrl = Boolean((import.meta.env.VITE_SERVER_URL as string | undefined)?.trim());
   if (import.meta.env.PROD && !hasServerUrl) return "offline";
-  return (await probeServer(serverUrl)) ? "online" : "offline";
+  return (await probeServer(serverUrl, 4000) || await probeServer(serverUrl)) ? "online" : "offline";
 }
 
 /** False when this build can never use a server (offline-only, or no server address). */
@@ -36,12 +36,14 @@ export function serverConfigured(): boolean {
   return !(import.meta.env.PROD && !hasServerUrl);
 }
 
-export async function probeServer(serverUrl: string, timeoutMs = 2500): Promise<boolean> {
+export async function probeServer(serverUrl: string, timeoutMs = 8000): Promise<boolean> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(`${httpUrlFor(serverUrl)}/health`, { signal: controller.signal, cache: "no-store" });
-    return response.ok;
+    if (!response.ok) return false;
+    const health = await response.json();
+    return health?.ok === true && health?.game === "mini-sumo";
   } catch {
     return false;
   } finally {
