@@ -31,6 +31,7 @@ const isNative = (): boolean =>
 
 /** Where this build updates. */
 function updateTarget(): { kind: "store"; url: string; name: string } | { kind: "reload" } {
+  if (import.meta.env.MODE === "blazium") return { kind: "reload" };
   if (isDesktopApp()) return { kind: "store", url: CREDITS.projectUrl, name: "the Mini Sumo page" };
   if (!isNative()) return { kind: "reload" };
   if (import.meta.env.VITE_STORE === "bazaar") return { kind: "store", url: `https://cafebazaar.ir/app/${PACKAGE}`, name: "Cafe Bazaar" };

@@ -4,7 +4,7 @@ import { Economy } from "../src/economy/Economy.js";
 import { silentEventSink } from "../src/economy/events.js";
 
 const FLAGS = { economy: true, shop: true, premiumCurrency: false, realMoneyPurchases: false };
-const GAME = "https://sumo.ryujin.fans/";
+const GAME = "https://sumo.useffarahmand.com/";
 
 /** The error message of a failing call ("" when it succeeds). */
 function thrown(fn: () => unknown): string {
@@ -38,7 +38,7 @@ function setup() {
   }) as typeof fetch;
   const login = new BazaarLogin(
     economy,
-    { clientId: "client", secret: "s3cret", publicUrl: GAME, returnOrigins: ["https://sumo.ryujin.fans", "https://jolly-panda-works.github.io"] },
+    { clientId: "client", secret: "s3cret", publicUrl: GAME, returnOrigins: ["https://sumo.useffarahmand.com", "https://jolly-panda-works.github.io"] },
     fakeFetch,
     () => now,
   );
@@ -62,7 +62,7 @@ describe("sign in with Bazaar (web)", () => {
     const url = new URL(login.start(accountId, `${GAME}`).url);
     expect(url.origin + url.pathname).toBe("https://cafebazaar.ir/user/oauth");
     expect(url.searchParams.get("client_id")).toBe("client");
-    expect(url.searchParams.get("redirect_url")).toBe("https://sumo.ryujin.fans/api/account/bazaar/callback");
+    expect(url.searchParams.get("redirect_url")).toBe("https://sumo.useffarahmand.com/api/account/bazaar/callback");
     expect(url.searchParams.get("state")).toMatch(/^[0-9a-f]{48}$/);
   });
 
@@ -77,7 +77,7 @@ describe("sign in with Bazaar (web)", () => {
     const { economy, login } = setup();
     const { accountId } = economy.createGuest();
     const back = await signIn(login, accountId, "code-111");
-    expect(back.origin + back.pathname).toBe("https://sumo.ryujin.fans/");
+    expect(back.origin + back.pathname).toBe("https://sumo.useffarahmand.com/");
     expect(back.searchParams.get("x")).toBe("1");
     const ticket = back.searchParams.get("bazaarLogin")!;
     expect(login.claim(ticket)).toEqual({ outcome: "linked", accountId });

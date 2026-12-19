@@ -63,7 +63,7 @@ export function emailJsConfigFromEnv(env: Record<string, string | undefined> = p
     replyTo: env.EMAIL_REPLY_TO?.trim() || "",
     publicKey,
     privateKey,
-    publicUrl: (env.PUBLIC_URL?.trim() || "https://sumo.ryujin.fans/").replace(/\/?$/, "/"),
+    publicUrl: (env.PUBLIC_URL?.trim() || "https://sumo.useffarahmand.com/").replace(/\/?$/, "/"),
   };
 }
 

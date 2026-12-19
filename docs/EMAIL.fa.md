@@ -49,7 +49,7 @@ EMAILJS_SERVICE_ID=service_xxxxxxx
 EMAILJS_TEMPLATE_ID=template_7s37ixs
 EMAILJS_PUBLIC_KEY=xxxxxxxxxxxxxxx
 EMAILJS_PRIVATE_KEY=xxxxxxxxxxxxxxxxxxxxx
-PUBLIC_URL=https://sumo.ryujin.fans/
+PUBLIC_URL=https://sumo.useffarahmand.com/
 EMAIL_REPLY_TO=ایمیل-استودیو@jollypanda.ir
 ```
 بعد:
@@ -60,9 +60,9 @@ docker-compose logs web | grep email
 ```
 باید این را ببینید: `[email] saving progress with email on (EmailJS)`
 
-در `https://sumo.ryujin.fans/api/catalog` هم باید `"emailRecovery":true` باشد. تا وقتی نیست، بخش «Save your progress» در پروفایل نمایش داده نمی‌شود.
+در `https://sumo.useffarahmand.com/api/catalog` هم باید `"emailRecovery":true` باشد. تا وقتی نیست، بخش «Save your progress» در پروفایل نمایش داده نمی‌شود.
 
-**لوگوی ایمیل** از `https://sumo.ryujin.fans/email/jolly-panda-logo.png` بارگذاری می‌شود، که همراه لندینگ روی سرور است.
+**لوگوی ایمیل** از `https://sumo.useffarahmand.com/email/jolly-panda-logo.png` بارگذاری می‌شود، که همراه لندینگ روی سرور است.
 
 **تست محلی بدون EmailJS:** با `EMAIL_DEV_LOG=true` سرور کد را به‌جای فرستادن، در لاگ چاپ می‌کند. فقط برای تست است، نه روی سرور اصلی.
 
