@@ -68,9 +68,9 @@ export function SettingsPanel() {
           <div className="settings__reminder">
             <span className="field__label slider__name">
               <Icon name="notification" size={26} />
-              <span>Daily reminder · 7 PM</span>
+              <span>Notifications</span>
             </span>
-            <button type="button" className="vib-toggle" role="switch" aria-label="Daily reminder · 7 PM"
+            <button type="button" className="vib-toggle" role="switch" aria-label="Notifications"
               disabled={daily.busy} aria-checked={daily.enabled} onClick={() => void setReminders(!daily.enabled)}>
               <img className="vib-toggle__switch" src={`${import.meta.env.BASE_URL}ui/vibration-${daily.enabled ? "on" : "off"}.webp`} alt="" />
             </button>

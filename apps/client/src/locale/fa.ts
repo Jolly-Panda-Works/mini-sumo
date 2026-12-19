@@ -427,7 +427,7 @@ Update required|به‌روزرسانی لازم است
 Use Sumo Coins to unlock new looks and make your wrestler your own. You're ready — enjoy the ring!|با سکهٔ سومو ظاهر تازه بگیر و کشتی‌گیرت را شخصی‌سازی کن. آماده‌ای؛ از بازی لذت ببر!
 Version|نسخه
 Vibration|لرزش
-Daily reminder · 7 PM|یادآوری روزانه ساعت ۱۹
+Notifications|اعلان‌ها
 Vibration on dash and hits|لرزش هنگام حمله و برخورد
 Visit the shop|به فروشگاه سر بزن
 Waiting for a wrestler…|منتظر کشتی‌گیر…
