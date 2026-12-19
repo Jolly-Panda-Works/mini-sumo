@@ -166,6 +166,7 @@ export class GameSession {
   /** Paid arena: when the bots that are filling the seats finish and the bout starts. */
   private paidStartAt = -1;
   private playStartedAt = 0;
+  private placementsPending = false;
   /** Simulation time when the quick-match wait started, -1 when not searching. */
   private searchStartedAt = -1;
   private nextBotAt = 0;
@@ -466,6 +467,7 @@ export class GameSession {
         if (this.time >= this.phaseEndsAt) this.beginPlaying();
         break;
       case Phase.Playing:
+        if (this.placementsPending) this.updateEliminatedPlacements();
         this.simulate(this.stepMs / 1000);
         break;
       case Phase.RoundOver:
@@ -545,12 +547,14 @@ export class GameSession {
         });
       }
     }
-    for (const id of applyArenaEliminations(bodies, cfg, this.time)) {
+    const ringOuts = applyArenaEliminations(bodies, cfg, this.time);
+    for (const id of ringOuts) {
       const player = this.players.get(id)!;
       player.elimReason = "ringOut";
       const credited = player.lastTouchBy && this.time - player.lastTouchAt <= this.cfg.ringOutCreditMs ? player.lastTouchBy : null;
       this.events.push({ type: "eliminated", id, name: player.name, reason: "ringOut", by: credited });
     }
+    if (ringOuts.length) this.placementsPending = true;
 
     if (this.checkLastStanding()) return;
     if (this.time >= this.phaseEndsAt) this.endRound();
@@ -586,7 +590,18 @@ export class GameSession {
     player.inputX = 0;
     player.inputY = 0;
     player.elimReason = reason;
+    this.placementsPending = true;
     this.events.push({ type: "eliminated", id: player.id, name: player.name, reason, by: null });
+  }
+
+  /** Wait until the elimination tick has closed so its tied places cannot change. */
+  private updateEliminatedPlacements(): void {
+    this.placementsPending = false;
+    const standings = computeStandings([...this.players.values()], { winnerId: null, draw: false, tiedIds: [] });
+    for (const { id, placement } of standings) {
+      const player = this.players.get(id)!;
+      if (!player.alive) player.placement = placement;
+    }
   }
 
   /** Remembers who touched whom, so a ring-out can be credited to the pusher. */
@@ -672,6 +687,7 @@ export class GameSession {
   /** Finalizes the round. Guarded by the state machine, so it runs exactly once per round. */
   private endRound(): boolean {
     if (!this.transition(Phase.RoundOver)) return false;
+    this.placementsPending = false;
     this.item = null;
     this.nextItemAt = Number.POSITIVE_INFINITY;
     for (const p of this.players.values()) this.clearPowerUp(p, false);

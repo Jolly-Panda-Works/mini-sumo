@@ -1,20 +1,28 @@
-import { roomManager } from "../network/RoomManager";
+import { useState } from "react";
+import { arenaDef } from "@mini-sumo/shared";
+import { gameStore, roomManager } from "../network/RoomManager";
 import { KeyCap, useHotkey, useKeyboardUi } from "./Hotkey";
 import { settingsStore } from "../settings";
 import { useStore } from "../store";
+import { ArenaPlacement } from "./Results";
 
 const BASE = import.meta.env.BASE_URL;
 
 /**
- * Shown instead of the joystick and dash button once you've been pushed out: a note on the
- * plank label, and HOME (the same art button as the results board). Keyboard: H.
+ * Shows the player's place after a ring-out, then the spectating controls if they keep watching.
  */
 export function OutActions() {
   const keyboard = useKeyboardUi();
+  const game = useStore(gameStore);
+  const [watching, setWatching] = useState(false);
   const stage = useStore(settingsStore).introStage;
   const intro = stage === "firstPlaying" || stage === "secondPlaying";
+  const you = game.players.find((player) => player.isYou);
   const goHome = () => void roomManager.leave();
   useHotkey(["KeyH"], goHome);
+  if (!intro && !watching && arenaDef(game.arenaId) && you && you.placement > 1 && you.placement <= game.players.length) {
+    return <ArenaPlacement player={you} onHome={goHome} onWatch={() => setWatching(true)} keyboard={keyboard} />;
+  }
   return (
     <div className="out-actions">
       <p className="plank-label out-actions__note" role="status">

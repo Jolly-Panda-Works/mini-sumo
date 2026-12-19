@@ -113,6 +113,44 @@ describe("match state machine", () => {
     expect(b.placement).toBe(1);
   });
 
+  it("fixes eliminated players' places without publishing standings while the bout continues", () => {
+    const s = playingSession(["a", "b", "c", "d"]);
+    place(s, "d", cfg.arenaRadius + 1, 0);
+    advance(s, s.stepMs);
+    expect(s.players.get("d")!.placement).toBe(0);
+    advance(s, s.stepMs);
+    expect(s.phase).toBe(Phase.Playing);
+    expect(s.players.get("d")!.placement).toBe(4);
+    expect(s.players.get("c")!.placement).toBe(0);
+
+    s.removePlayer("c");
+    advance(s, s.stepMs);
+    expect(s.phase).toBe(Phase.Playing);
+    expect(s.players.get("c")!.placement).toBe(3);
+    expect(s.players.get("d")!.placement).toBe(4);
+    expect(s.standings).toEqual([]);
+    expect(s.winnerId).toBe("");
+
+    s.removePlayer("b");
+    advance(s, s.stepMs);
+    expect(s.standings).toEqual(["a", "b", "c", "d"]);
+    expect(s.players.get("c")!.placement).toBe(3);
+    expect(s.players.get("d")!.placement).toBe(4);
+  });
+
+  it("gives simultaneous ring-outs the same place while two wrestlers remain", () => {
+    const s = playingSession(["a", "b", "c", "d"]);
+    place(s, "c", -(cfg.arenaRadius + 1), 0);
+    place(s, "d", cfg.arenaRadius + 1, 0);
+    advance(s, s.stepMs);
+    expect(s.players.get("c")!.placement).toBe(0);
+    advance(s, s.stepMs);
+    expect(s.phase).toBe(Phase.Playing);
+    expect(s.players.get("c")!.placement).toBe(3);
+    expect(s.players.get("d")!.placement).toBe(3);
+    expect(s.standings).toEqual([]);
+  });
+
   it("timeout picks the player closest to the centre", () => {
     const s = playingSession(["a", "b", "c"], { matchDurationMs: 1000 });
     place(s, "a", 3, 0);
