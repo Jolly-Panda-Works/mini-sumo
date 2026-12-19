@@ -1,3 +1,4 @@
+import { reminders, setReminders } from "../reminders";
 import { roomManager, sessionStore } from "../network/RoomManager";
 import { settingsStore } from "../settings";
 import { useStore } from "../store";
@@ -46,6 +47,7 @@ let versionTimer = 0;
  * version); during a match it offers "Leave match" instead.
  */
 export function SettingsPanel() {
+  const daily = useStore(reminders);
   const settings = useStore(settingsStore);
   const session = useStore(sessionStore);
   const inRoom = session.roomId !== "";
@@ -63,6 +65,13 @@ export function SettingsPanel() {
           <h3 className="settings__heading">Audio</h3>
           <Slider label="Music" icon="music" value={settings.musicVolume} onChange={(musicVolume) => settingsStore.update({ musicVolume })} />
           <Slider label="Sound effects" icon="sfx" value={settings.sfxVolume} onChange={(sfxVolume) => settingsStore.update({ sfxVolume })} />
+          {daily.available && <div className="field">
+            <span className="field__label">Daily reminder · 7 PM</span>
+            <button type="button" className="vib-toggle" role="switch" aria-label="Daily reminder · 7 PM"
+              disabled={daily.busy} aria-checked={daily.enabled} onClick={() => void setReminders(!daily.enabled)}>
+              <img className="vib-toggle__switch" src={`${import.meta.env.BASE_URL}ui/vibration-${daily.enabled ? "on" : "off"}.webp`} alt="" />
+            </button>
+          </div>}
         </section>
 
         <section className="settings__section" aria-label="Controls">

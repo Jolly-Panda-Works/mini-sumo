@@ -182,10 +182,12 @@ class RoomManager {
    */
   private watchServer(): void {
     if (!serverConfigured()) return;
-    window.setInterval(async () => {
-      if (this._room || document.hidden) return;
-      const reachable = await probeServer(this.serverUrl);
-      if (this._room) return;
+    let misses = 0;
+    const refresh = async () => {
+      if (this.pendingProbe || this._room || document.hidden || sessionStore.get().status === "connecting") return;
+      const reachable = await this.checkReachability();
+      if (this._room || document.hidden || sessionStore.get().status === "connecting") return;
+      misses = reachable ? 0 : misses + 1;
       const mode = networkStore.get().mode;
       if (reachable && mode === "offline") {
         console.info("[mini-sumo] Server is back: going online.");
@@ -193,16 +195,24 @@ class RoomManager {
         await loadEconomy();
         await syncProfile();
         void showMessage("Back online", "The game server is reachable again. Your progress has been synced, and friends and online arenas are back.");
-      } else if (!reachable && mode === "online") {
+      } else if (misses >= 2 && mode === "online") {
         console.info("[mini-sumo] Server unreachable: continuing on this device.");
         networkStore.set({ mode: "offline" });
         initLocalEconomy();
         void showWarning(
           "Connection lost",
-          "The game server can't be reached. You can keep playing against bots; your progress is saved on this device and synced when you're back online.",
+          "The game server can't be reached. Check your connection and try again.",
         );
       }
-    }, 20_000);
+    };
+    window.setInterval(refresh, 20_000);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+  }
+
+  private pendingProbe?: Promise<boolean>;
+  private checkReachability() {
+    return this.pendingProbe ??= probeServer(this.serverUrl).finally(() => { this.pendingProbe = undefined; });
   }
 
   /** Resolves once the online/offline decision has been made. */
@@ -337,10 +347,7 @@ class RoomManager {
       sessionStore.update({ error: "Room codes are letters and numbers. Paste the code or open the invite link." });
       return Promise.resolve(false);
     }
-    if (this.offline) {
-      sessionStore.update({ error: "Playing with friends is coming soon." });
-      return Promise.resolve(false);
-    }
+
     const options: JoinOptions = { name, usernamePolicy, appearance: settingsStore.get().appearance };
     const joined = await this.connect(async () => {
       options.authToken = await this.authToken();
@@ -466,6 +473,10 @@ class RoomManager {
     sessionStore.update({ status: "connecting", error: null });
     await this.modeReady;
 
+    if (this.offline && serverConfigured() && await this.checkReachability()) {
+      networkStore.set({ mode: "online" });
+      void loadEconomy().then(() => syncProfile());
+    }
     if (this.offline) {
       sessionStore.update({ status: "idle", error: "Connect to the game server to play a match." });
       return false;
