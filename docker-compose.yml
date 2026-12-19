@@ -44,7 +44,7 @@ services:
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
       EMAILJS_PUBLIC_KEY: ${EMAILJS_PUBLIC_KEY:-}
       EMAILJS_PRIVATE_KEY: ${EMAILJS_PRIVATE_KEY:-}
-      PUBLIC_URL: ${PUBLIC_URL:-https://sumo.ryujin.fans/}
+      PUBLIC_URL: ${PUBLIC_URL:-https://sumo.useffarahmand.com/}
       # Update checks: apps older than this must update before they can play (empty = none).
       CLIENT_MIN_VERSION: ${CLIENT_MIN_VERSION:-}
     volumes:

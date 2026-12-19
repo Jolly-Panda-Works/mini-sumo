@@ -53,9 +53,9 @@ export function AboutPanel() {
         </div>
       )}
       <p className="about__links">
-        <a href={CREDITS.website} target="_blank" rel="noopener noreferrer">
+        {import.meta.env.MODE === "blazium" ? "www.useffarahmand.com" : <a href={CREDITS.website} target="_blank" rel="noopener noreferrer">
           www.useffarahmand.com
-        </a>
+        </a>}
       </p>
       <p className="hint">© 2026 {CREDITS.author} · MIT License</p>
     </Dialog>

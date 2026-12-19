@@ -21,8 +21,8 @@ const android=local(c.android.projectDir);
 const win=process.platform==='win32';
 const env={...process.env,VITE_STORE:store,VITE_APP_VERSION:version,VITE_BASE:'./',ANDROID_VERSION_CODE:String(code),ANDROID_VERSION_NAME:version};
 if(c.android.profile==='mini') {
-  env.VITE_SERVER_URL ||= 'wss://sumo.ryujin.fans';
-  env.VITE_PUBLIC_URL ||= 'https://sumo.ryujin.fans/';
+  env.VITE_SERVER_URL ||= 'wss://sumo.useffarahmand.com';
+  env.VITE_PUBLIC_URL ||= 'https://sumo.useffarahmand.com/';
   if (store === 'bazaar') {
     const bazaarConfig = JSON.parse(fs.readFileSync(path.join(mobile, 'bazaar.config.json'), 'utf8'));
     env.VITE_BAZAAR_DEVELOPER_ID ||= env.BAZAAR_DEVELOPER_ID || bazaarConfig.developerId || '';

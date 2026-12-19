@@ -57,7 +57,7 @@ export class AccountRecovery {
   constructor(
     private readonly economy: Economy,
     private readonly mailer: Mailer | null,
-    private readonly publicUrl: string = "https://sumo.ryujin.fans/",
+    private readonly publicUrl: string = "https://sumo.useffarahmand.com/",
     private readonly now: () => number = Date.now,
   ) {
     this.db = economy.database;

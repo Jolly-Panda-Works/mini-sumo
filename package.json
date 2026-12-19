@@ -31,6 +31,7 @@
     "test:locale": "node scripts/test-persian.mjs",
     "locale:art": "node scripts/build-persian-art.mjs",
     "typecheck": "npm run build:shared && npm run typecheck -w @mini-sumo/server && npm run typecheck -w @mini-sumo/client",
+    "build:blazium": "npm run build:shared && tsc -p apps/client/tsconfig.json && node scripts/build-blazium.mjs",
     "build:web": "npm run build:shared && npm run build -w @mini-sumo/client",
     "desktop": "npm run build:web && npm run desktop:install && npm start --prefix apps/desktop",
     "build:desktop": "npm run build:web && npm run desktop:install && npm run dist --prefix apps/desktop",

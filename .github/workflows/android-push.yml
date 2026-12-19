@@ -111,7 +111,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.editions.outputs.version }}
-      SERVER_URL: ${{ vars.VITE_SERVER_URL || 'wss://sumo.ryujin.fans' }}
+      SERVER_URL: ${{ vars.VITE_SERVER_URL || 'wss://sumo.useffarahmand.com' }}
     steps:
       - uses: actions/checkout@v5
         with:

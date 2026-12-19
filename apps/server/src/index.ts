@@ -72,12 +72,12 @@ void myket?.selfCheck().then((state) =>
 // Saving progress with an email (EmailJS; EMAIL_DEV_LOG=true prints codes instead, for testing)
 const emailConfig = emailJsConfigFromEnv();
 const mailer = emailConfig ? new EmailJsMailer(emailConfig) : process.env.EMAIL_DEV_LOG === "true" ? new LogMailer() : null;
-const recovery = economy ? new AccountRecovery(economy, mailer, emailConfig?.publicUrl ?? process.env.PUBLIC_URL ?? "https://sumo.ryujin.fans/") : null;
+const recovery = economy ? new AccountRecovery(economy, mailer, emailConfig?.publicUrl ?? process.env.PUBLIC_URL ?? "https://sumo.useffarahmand.com/") : null;
 console.log(mailer ? `[email] saving progress with email on (${emailConfig ? "EmailJS" : "log only"})` : "[email] saving progress with email off (no EmailJS keys)");
 // Sign in with Cafe Bazaar on the web (OAuth keys from the Bazaar panel, "ورود با بازار")
 const bazaarLoginId = process.env.BAZAAR_LOGIN_CLIENT_ID?.trim();
 const bazaarLoginSecret = process.env.BAZAAR_LOGIN_SECRET?.trim();
-const serverPublicUrl = process.env.PUBLIC_URL || "https://sumo.ryujin.fans/";
+const serverPublicUrl = process.env.PUBLIC_URL || "https://sumo.useffarahmand.com/";
 const bazaarLogin =
   economy && bazaarLoginId && bazaarLoginSecret
     ? new BazaarLogin(economy, {

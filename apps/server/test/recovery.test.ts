@@ -32,7 +32,7 @@ function setup() {
   const economy = new Economy(":memory:", FLAGS, silentEventSink, () => new Date(now), false);
   const sent: VerificationEmail[] = [];
   const mailer: Mailer = { send: async (email) => void sent.push(email) };
-  const recovery = new AccountRecovery(economy, mailer, "https://sumo.ryujin.fans/", () => now);
+  const recovery = new AccountRecovery(economy, mailer, "https://sumo.useffarahmand.com/", () => now);
   return { economy, recovery, sent, advance: (ms: number) => (now += ms) };
 }
 
@@ -130,7 +130,7 @@ describe("saving progress with an email", () => {
   it("sends the finished email into the studio's generic EmailJS template", async () => {
     let body: Record<string, unknown> = {};
     const mailer = new EmailJsMailer(
-      { serviceId: "svc", templateId: "tpl", publicKey: "pub", privateKey: "priv", replyTo: "hi@jollypanda.ir", publicUrl: "https://sumo.ryujin.fans/" },
+      { serviceId: "svc", templateId: "tpl", publicKey: "pub", privateKey: "priv", replyTo: "hi@jollypanda.ir", publicUrl: "https://sumo.useffarahmand.com/" },
       async (_url, init) => {
         body = JSON.parse(init.body) as Record<string, unknown>;
         return { ok: true, status: 200, text: async () => "OK" };
@@ -146,7 +146,7 @@ describe("saving progress with an email", () => {
     // The Persian design, the code, the logo; the player's name escaped; no placeholders left
     expect(params.html.includes('dir="rtl"')).toBe(true);
     expect(params.html.includes("123456")).toBe(true);
-    expect(params.html.includes("https://sumo.ryujin.fans/email/jolly-panda-logo.png")).toBe(true);
+    expect(params.html.includes("https://sumo.useffarahmand.com/email/jolly-panda-logo.png")).toBe(true);
     expect(params.html.includes("&lt;b&gt;Usef&lt;/b&gt;")).toBe(true);
     expect(params.html.includes("<b>Usef</b>")).toBe(false);
     expect(params.html.includes("&amp;email=a")).toBe(true);

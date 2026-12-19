@@ -176,9 +176,9 @@ Offline, *Play now* searches for a few seconds and fills the ring with bots; *Cr
 ## Download and install
 
 - **Android:** open the [**latest release**](https://github.com/Jolly-Panda-Works/mini-sumo/releases/latest) and install `MiniSumo-<version>-Android.apk` (signed; the `.aab` is for Google Play). Release downloads contain Android files only.
-The game ships only as the Android app. [sumo.ryujin.fans](https://sumo.ryujin.fans/) is the landing page (`apps/landing`) with the store links; it isn't playable in a browser.
+The game ships only as the Android app. [sumo.useffarahmand.com](https://sumo.useffarahmand.com/) is the landing page (`apps/landing`) with the store links; it isn't playable in a browser.
 
-**Game server:** `https://sumo.ryujin.fans` (landing page, API and websockets on one address). Android and Cafe Bazaar builds connect to `wss://sumo.ryujin.fans` by default; the repository variables `VITE_SERVER_URL` / `VITE_PUBLIC_URL` override it. `npm run dev` still uses a local server.
+**Game server:** `https://sumo.useffarahmand.com` (landing page, API and websockets on one address). Android and Cafe Bazaar builds connect to `wss://sumo.useffarahmand.com` by default; the repository variables `VITE_SERVER_URL` / `VITE_PUBLIC_URL` override it. `npm run dev` still uses a local server.
 
 **Self-hosting (Docker):** `docker compose up -d --build` runs the game server and the landing page on one port; it builds in Iran through registry and npm mirrors. See [docker/README.md](docker/README.md).
 
@@ -264,7 +264,7 @@ Configure under *Settings → Secrets and variables → Actions*:
 | Name | Kind | Purpose |
 | --- | --- | --- |
 | `VITE_SERVER_URL` | variable | Public server, e.g. `wss://sumo-api.example.com`. Android requires `wss://`. Until it's set, releases carry a "server not live" warning. |
-| `VITE_PUBLIC_URL` | variable | Landing page address used in invite links from the apps; the page opens the app with `minisumo://join?room=…`. Defaults to `https://sumo.ryujin.fans/`. |
+| `VITE_PUBLIC_URL` | variable | Landing page address used in invite links from the apps; the page opens the app with `minisumo://join?room=…`. Defaults to `https://sumo.useffarahmand.com/`. |
 | `ANDROID_KEYSTORE_BASE64` | secret | `base64 -w0 release.keystore`, for a signed APK/AAB |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secrets | Keystore credentials |
 

@@ -13,9 +13,9 @@
 #
 # Repository settings (Settings -> Secrets and variables -> Actions):
 #   Variables
-#     VITE_SERVER_URL   public Colyseus endpoint (default: wss://sumo.ryujin.fans)
+#     VITE_SERVER_URL   public Colyseus endpoint (default: wss://sumo.useffarahmand.com)
 #                       (optional until the server is live; releases then show a warning)
-#     VITE_PUBLIC_URL   (optional) landing page address for invite links (default: https://sumo.ryujin.fans/)
+#     VITE_PUBLIC_URL   (optional) landing page address for invite links (default: https://sumo.useffarahmand.com/)
 #   Secrets (optional, for a signed Android release APK/AAB)
 #     ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 
@@ -46,9 +46,9 @@ concurrency:
 env:
   NODE_VERSION: "22"
   # The game server (overridable with the repository variable VITE_SERVER_URL).
-  VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL || 'wss://sumo.ryujin.fans' }}
+  VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL || 'wss://sumo.useffarahmand.com' }}
   # Invite links go to the landing page, which opens the app (overridable with VITE_PUBLIC_URL).
-  VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || 'https://sumo.ryujin.fans/' }}
+  VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || 'https://sumo.useffarahmand.com/' }}
 
 jobs:
   # ------------------------------------------------------------------ version
