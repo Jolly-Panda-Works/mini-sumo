@@ -10,6 +10,7 @@ export type IconName =
   | "plus"
   | "music"
   | "sfx"
+  | "notification"
   | "easy"
   | "normal"
   | "hard"

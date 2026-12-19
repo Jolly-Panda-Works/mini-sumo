@@ -66,7 +66,10 @@ export function SettingsPanel() {
           <Slider label="Music" icon="music" value={settings.musicVolume} onChange={(musicVolume) => settingsStore.update({ musicVolume })} />
           <Slider label="Sound effects" icon="sfx" value={settings.sfxVolume} onChange={(sfxVolume) => settingsStore.update({ sfxVolume })} />
           {daily.available && <div className="field">
-            <span className="field__label">Daily reminder · 7 PM</span>
+            <span className="field__label slider__name">
+              <Icon name="notification" size={26} />
+              <span>Daily reminder · 7 PM</span>
+            </span>
             <button type="button" className="vib-toggle" role="switch" aria-label="Daily reminder · 7 PM"
               disabled={daily.busy} aria-checked={daily.enabled} onClick={() => void setReminders(!daily.enabled)}>
               <img className="vib-toggle__switch" src={`${import.meta.env.BASE_URL}ui/vibration-${daily.enabled ? "on" : "off"}.webp`} alt="" />
