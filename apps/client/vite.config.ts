@@ -28,6 +28,7 @@ function editionAssets(): Plugin {
         recursive: true,
         filter(source) {
           const asset = relative(publicDir, source).split(sep).join("/");
+          if (process.env.VITE_STORE === "blazium" && (asset === "manifest.webmanifest" || asset === "rive/sumo-rive.riv")) return false;
           return persian ? !englishBoot.includes(asset) : asset !== "locale" && asset !== "boot/loading-bg-wide.webp";
         },
       });

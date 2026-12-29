@@ -1,13 +1,16 @@
 import type { RiveCanvas, File, Artboard, LinearAnimationInstance, WrappedRenderer } from "@rive-app/canvas-advanced";
 
 let bundle: Promise<{ runtime: RiveCanvas; file: File }> | undefined;
+declare const __BLAZIUM_RIVE__: string;
 
 function loadAnimations() {
   bundle ??= Promise.all([
     import("@rive-app/canvas-advanced"),
     import("@rive-app/canvas-advanced/rive.wasm?url"),
     import("@rive-app/canvas-advanced/rive_fallback.wasm?url"),
-    fetch(`${import.meta.env.BASE_URL}rive/sumo-rive.riv`).then((response) => {
+    typeof __BLAZIUM_RIVE__ === "string"
+      ? Uint8Array.from(atob(__BLAZIUM_RIVE__), c => c.charCodeAt(0)).buffer
+      : fetch(`${import.meta.env.BASE_URL}rive/sumo-rive.riv`).then((response) => {
       if (!response.ok) throw new Error("Could not load the Rive animation file");
       return response.arrayBuffer();
     }),

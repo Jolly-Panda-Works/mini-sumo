@@ -5,6 +5,7 @@ import { rewardedAdsAvailable, watchRewardedAd } from "../network/ads";
 import { adsRemoved, bazaarBuyable, bazaarEnabled, bazaarPrices, buyCoinPack, buyRemoveAds, coinStoreName, refreshRemoveAds, restoreBazaarPurchases } from "../network/bazaar";
 import { economyStore, refreshProfile, request } from "../network/economyClient";
 import { localEconomy } from "../network/localEconomy";
+import { inventoryIds, loadCoinCatalog } from "../network/blaziumShop";
 import { networkStore } from "../network/networkMode";
 import { showError, pushToast } from "../uiStore";
 import { audio } from "../audio/AudioManager";
@@ -19,7 +20,10 @@ import { ComingSoonButton, GreenArtButton, PriceButton } from "./ArtButtons";
 export function CoinShop() {
   useFeatureOpened("coin_shop");
   const economy = useStore(economyStore);
-  const balance = economy.profile?.balances.coins ?? 0;
+  const [packs, setPacks] = useState<readonly CoinPack[]>(COIN_PACKS);
+  useEffect(() => {
+    if (import.meta.env.MODE === "blazium") return loadCoinCatalog(setPacks);
+  }, []);
   const base = import.meta.env.BASE_URL;
   const { mode } = useStore(networkStore);
   const local = mode !== "online";
@@ -197,8 +201,9 @@ export function CoinShop() {
             </div>
           </li>
         )}
-        {COIN_PACKS.map((pack, i) => (
-          <li key={pack.id} className={`pack${pack.tag ? " pack--tagged" : ""}${i === COIN_PACKS.length - 1 ? " pack--wide" : ""}`}>
+        {packs.map((pack, i) => (
+          <li key={pack.id} data-itemdef={import.meta.env.MODE === "blazium" ? inventoryIds[pack.id] : undefined}
+            className={`pack${pack.tag ? " pack--tagged" : ""}${i === packs.length - 1 ? " pack--wide" : ""}`}>
             {pack.tag && (
               <img
                 className="pack__tag pack__tag--art"
@@ -213,7 +218,10 @@ export function CoinShop() {
             <p className="pack__coins">
               <Coins amount={pack.coins} />
             </p>
-            {store ? (
+            {import.meta.env.MODE === "blazium" ? (
+              <ComingSoonButton className="pack__soon" disabled
+                label={`Buy ${pack.name}, ${pack.coins} Sumo Coins. Purchases unavailable on Blazium.`} />
+            ) : store ? (
               <PriceButton
                 className="pack__buy"
                 priceText={prices[pack.id] ?? ""}
