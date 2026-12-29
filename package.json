@@ -1,6 +1,6 @@
 {
   "name": "mini-sumo",
-  "version": "1.46.21",
+  "version": "1.46.22",
   "private": true,
   "type": "module",
   "description": "Mini Sumo: a 3D multiplayer party game for Android built with React Three Fiber and Colyseus.",
